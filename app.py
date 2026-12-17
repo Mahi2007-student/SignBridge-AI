@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import subprocess
+import sys
 import tempfile
 import time
 from collections import deque
@@ -285,6 +287,214 @@ def get_hand_landmarker():
     return create_hand_landmarker()
 
 
+BROWSER_CAM_HTML = """
+<div class="bcam-root">
+  <div class="bcam-stage">
+    <video id="bcam-video" autoplay playsinline muted></video>
+    <div id="bcam-guide" class="bcam-guide"></div>
+    <div id="bcam-badge" class="bcam-badge">Camera Off</div>
+  </div>
+  <div class="bcam-controls">
+    <button id="bcam-toggle" class="bcam-btn bcam-btn-sec" type="button">Enable Camera</button>
+    <button id="bcam-capture" class="bcam-btn bcam-btn-pri" type="button" disabled>Capture 30-Frame Sign (2s)</button>
+  </div>
+  <div id="bcam-status" class="bcam-status">Click Enable Camera to allow browser webcam access.</div>
+</div>
+"""
+
+BROWSER_CAM_CSS = """
+.bcam-root {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+}
+.bcam-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0f172a;
+  border-radius: 10px;
+  overflow: hidden;
+}
+#bcam-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  display: block;
+}
+.bcam-guide {
+  position: absolute;
+  left: 15%;
+  top: 15%;
+  width: 70%;
+  height: 80%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: 6px;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.bcam-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(15, 23, 42, 0.8);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.bcam-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.bcam-btn {
+  flex: 1;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bcam-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.bcam-btn-sec {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+.bcam-btn-pri {
+  background: #0f766e;
+  color: #ffffff;
+}
+.bcam-status {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #475569;
+}
+"""
+
+BROWSER_CAM_JS = """
+export default function(component) {
+  const { setTriggerValue, parentElement, data } = component;
+  const video = parentElement.querySelector('#bcam-video');
+  const toggleBtn = parentElement.querySelector('#bcam-toggle');
+  const captureBtn = parentElement.querySelector('#bcam-capture');
+  const badge = parentElement.querySelector('#bcam-badge');
+  const statusEl = parentElement.querySelector('#bcam-status');
+  const guideEl = parentElement.querySelector('#bcam-guide');
+
+  if (guideEl && data && data.show_guide === false) {
+    guideEl.style.display = 'none';
+  }
+
+  let stream = null;
+  let capturing = false;
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+
+  async function startCamera() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+      toggleBtn.textContent = 'Disable Camera';
+      captureBtn.disabled = false;
+      badge.textContent = 'Camera Ready';
+      statusEl.textContent = 'Sit back so upper torso and both hands fit inside the guide box, then click Capture.';
+    } catch (err) {
+      badge.textContent = 'Permission Denied';
+      statusEl.textContent = 'Camera access failed: ' + (err && err.message ? err.message : err);
+    }
+  }
+
+  function stopCamera() {
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+    video.srcObject = null;
+    toggleBtn.textContent = 'Enable Camera';
+    captureBtn.disabled = true;
+    badge.textContent = 'Camera Off';
+    statusEl.textContent = 'Camera stopped.';
+  }
+
+  toggleBtn.onclick = () => {
+    if (stream) {
+      stopCamera();
+    } else {
+      startCamera();
+    }
+  };
+
+  captureBtn.onclick = async () => {
+    if (!stream || capturing) return;
+    capturing = true;
+    captureBtn.disabled = true;
+    const mirror = Boolean(data && data.mirror);
+    const totalFrames = 30;
+    const frames = [];
+
+    for (let i = 0; i < totalFrames; i++) {
+      ctx.save();
+      if (mirror) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      frames.push(canvas.toDataURL('image/jpeg', 0.75));
+      badge.textContent = `Capturing ${i + 1}/${totalFrames}`;
+      statusEl.textContent = `Recording sign frames (${i + 1}/${totalFrames})...`;
+      await new Promise((r) => setTimeout(r, 65));
+    }
+
+    badge.textContent = 'Analyzing...';
+    statusEl.textContent = 'Sending 30 frames to MediaPipe + CNN...';
+    setTriggerValue('frames', frames);
+    capturing = false;
+    captureBtn.disabled = false;
+    badge.textContent = 'Camera Ready';
+  };
+
+  return () => {
+    stopCamera();
+  };
+}
+"""
+
+_browser_cam_component = st.components.v2.component(
+    "signbridge_browser_camera",
+    html=BROWSER_CAM_HTML,
+    css=BROWSER_CAM_CSS,
+    js=BROWSER_CAM_JS,
+)
+
+
+def _is_mock_runtime() -> bool:
+    """Return True when running inside a mocked Streamlit Runtime such as AppTest."""
+    try:
+        from unittest.mock import Base as MockBase
+        from streamlit.runtime import Runtime
+
+        return Runtime.exists() and isinstance(Runtime.instance(), MockBase)
+    except Exception:
+        return False
+
+
 def _init_session_state() -> None:
     defaults = {
         "nav_page": "Home",
@@ -296,6 +506,8 @@ def _init_session_state() -> None:
         "last_prediction_time": 0.0,
         "tts_audio_bytes": None,
         "audio_play_seq": 0,
+        "browser_preview_rgb": None,
+        "last_browser_payload_sig": None,
         "recognition_status": "Ready.",
         "voice_transcript": "",
     }
@@ -572,6 +784,107 @@ def page_home(predictor: SignPredictor) -> None:
     _render_vocab_chips(predictor.supported_display_labels)
 
 
+def _run_video_prediction_ui(
+    video_path: Path,
+    source_label: str,
+    predictor: SignPredictor,
+    detector,
+    confidence_threshold: float,
+    auto_speak: bool,
+) -> None:
+    """Run 30-frame dual-view MediaPipe extraction + CNN prediction on a video file."""
+    with st.spinner("Processing 30 frames..."):
+        features, hand_mask = extract_video_features(video_path, detector)
+        detected_frames = int(hand_mask.any(axis=1).sum())
+        left_f = int(hand_mask[:, 0].sum())
+        right_f = int(hand_mask[:, 1].sum())
+        if detected_frames == 0:
+            st.warning("No hands detected in the selected video.")
+            return
+
+        pred = predictor.predict(features, confidence_threshold=confidence_threshold)
+        st.session_state.last_prediction = pred
+        st.session_state.last_recognized_raw = pred.raw_label
+        st.session_state.recognition_status = (
+            f"{source_label} ({detected_frames}/30 frames | L:{left_f}/30, R:{right_f}/30)."
+        )
+        if auto_speak and pred.is_confident:
+            try:
+                st.session_state.tts_audio_bytes = synthesize_speech_wav(
+                    pred.display_label
+                )
+            except Exception:
+                pass
+        st.rerun()
+
+
+def _process_browser_captured_frames(
+    encoded_frames: List[str],
+    predictor: SignPredictor,
+    detector,
+    confidence_threshold: float,
+    min_hand_frames: int,
+    require_both_hands: bool,
+    auto_speak: bool,
+) -> Optional[np.ndarray]:
+    """Decode 30 browser JPEG frames, extract 126-D MediaPipe features, and predict."""
+    if not encoded_frames or len(encoded_frames) < NUM_FRAMES:
+        return None
+
+    feats: List[np.ndarray] = []
+    masks: List[np.ndarray] = []
+    preview_bgr: Optional[np.ndarray] = None
+    mid_idx = len(encoded_frames) // 2
+
+    for idx, data_url in enumerate(encoded_frames[:NUM_FRAMES]):
+        b64_part = data_url.split(",", 1)[-1] if "," in data_url else data_url
+        raw = base64.b64decode(b64_part)
+        arr = np.frombuffer(raw, dtype=np.uint8)
+        frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if frame is None:
+            feats.append(np.zeros(126, dtype=np.float32))
+            masks.append(np.zeros(2, dtype=np.uint8))
+            continue
+
+        f_vec, h_mask, _ = extract_frame_features(frame, detector)
+        feats.append(f_vec)
+        masks.append(h_mask)
+        if idx == mid_idx:
+            preview_bgr = cv2.flip(draw_landmarks_from_features(frame, f_vec, draw_crop_guide=True), 1)
+
+    mask_arr = np.asarray(masks, dtype=np.uint8)
+    frames_with_hands = int(mask_arr.any(axis=1).sum())
+    left_frames = int(mask_arr[:, 0].sum())
+    right_frames = int(mask_arr[:, 1].sum())
+
+    if frames_with_hands < min_hand_frames:
+        st.session_state.recognition_status = (
+            f"No hands detected ({frames_with_hands}/{NUM_FRAMES} frames)."
+        )
+        return preview_bgr
+
+    if require_both_hands and (left_frames < 8 or right_frames < 8):
+        st.session_state.recognition_status = (
+            f"Keep both hands visible (L: {left_frames}/30, R: {right_frames}/30). "
+            "Sit back so upper torso and both hands fit in frame."
+        )
+        return preview_bgr
+
+    tensor = build_sequence_tensor(feats)
+    pred = predictor.predict(tensor, confidence_threshold=confidence_threshold)
+    st.session_state.last_prediction = pred
+    st.session_state.last_recognized_raw = pred.raw_label
+    st.session_state.recognition_status = (
+        f"Browser camera ({frames_with_hands}/30 frames | L:{left_frames}/30, R:{right_frames}/30)."
+    )
+    if auto_speak and pred.is_confident:
+        try:
+            st.session_state.tts_audio_bytes = synthesize_speech_wav(pred.display_label)
+        except Exception:
+            pass
+    return preview_bgr
+
+
 def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
     _render_page_header("Sign to Speech")
 
@@ -586,15 +899,22 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
         mirror_input = st.checkbox("Mirror camera before detection", value=False)
         show_crop_guide = st.checkbox("Show detection region", value=True)
 
+    is_cloud_linux = sys.platform.startswith("linux")
     ctrl1, ctrl2, ctrl3, ctrl4 = st.columns(4)
     with ctrl1:
-        if st.button("Start Webcam", type="primary", width="stretch"):
+        if st.button(
+            "Start Webcam",
+            type="primary",
+            width="stretch",
+            disabled=is_cloud_linux,
+            help="Local OpenCV continuous webcam (use Browser Camera below on Streamlit Cloud)." if is_cloud_linux else None,
+        ):
             st.session_state.webcam_running = True
             st.session_state.frame_buffer.clear()
             st.session_state.hand_mask_buffer.clear()
             st.session_state.recognition_status = "Collecting 30 frames..."
     with ctrl2:
-        if st.button("Stop Webcam", width="stretch"):
+        if st.button("Stop Webcam", width="stretch", disabled=not st.session_state.webcam_running):
             st.session_state.webcam_running = False
             st.session_state.recognition_status = "Stopped."
     with ctrl3:
@@ -608,6 +928,7 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
             st.session_state.last_prediction = None
             st.session_state.last_recognized_raw = None
             st.session_state.tts_audio_bytes = None
+            st.session_state.browser_preview_rgb = None
             st.session_state.frame_buffer.clear()
             st.session_state.hand_mask_buffer.clear()
             st.session_state.recognition_status = "Ready."
@@ -625,15 +946,42 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
 
     if not st.session_state.webcam_running:
         with cam_col:
-            frame_placeholder.markdown(
-                """
-                <div class='camera-standby'>
-                    <h4>Camera Standby</h4>
-                    <p style='margin:0; font-size:0.88rem;'>Click Start Webcam to start live recognition.</p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+            cam_res = None
+            if not _is_mock_runtime():
+                cam_res = _browser_cam_component(
+                    key="signbridge_bcam",
+                    data={"mirror": mirror_input, "show_guide": show_crop_guide},
+                    on_frames_change=lambda: None,
+                )
+            captured_frames = getattr(cam_res, "frames", None)
+            if captured_frames:
+                digest = hashlib.sha256()
+                digest.update(str(len(captured_frames)).encode("utf-8"))
+                digest.update(str(captured_frames[0]).encode("utf-8"))
+                digest.update(str(captured_frames[-1]).encode("utf-8"))
+                sig = digest.hexdigest()
+                if sig != st.session_state.get("last_browser_payload_sig"):
+                    st.session_state["last_browser_payload_sig"] = sig
+                    with st.spinner("Extracting 126 MediaPipe features across 30 frames..."):
+                        preview_bgr = _process_browser_captured_frames(
+                            captured_frames,
+                            predictor,
+                            detector,
+                            confidence_threshold,
+                            min_hand_frames,
+                            require_both_hands,
+                            auto_speak,
+                        )
+                    if preview_bgr is not None:
+                        st.session_state["browser_preview_rgb"] = cv2.cvtColor(preview_bgr, cv2.COLOR_BGR2RGB)
+                    st.rerun()
+
+            if st.session_state.get("browser_preview_rgb") is not None:
+                st.image(
+                    st.session_state["browser_preview_rgb"],
+                    caption="Last Captured Frame with Detected Hand Landmarks",
+                    width="stretch",
+                )
         with res_col:
             with result_placeholder.container():
                 _render_prediction_panel(
@@ -644,8 +992,8 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
                     render_audio=True,
                 )
 
-        with st.expander("Test with Uploaded or Local Dataset Video"):
-            up_tab, ds_tab = st.tabs(["Upload Video", "Dataset Video"])
+        with st.expander("Test with Uploaded or Sample ISL Video", expanded=False):
+            up_tab, sample_tab = st.tabs(["Upload Video", "Sample ISL Clips"])
             with up_tab:
                 uploaded_vid = st.file_uploader(
                     "Upload an ISL sign video",
@@ -660,76 +1008,62 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
                         tmp_vid.write(uploaded_vid.read())
                         tmp_vid_path = Path(tmp_vid.name)
                     try:
-                        with st.spinner("Processing 30 frames..."):
-                            features, hand_mask = extract_video_features(tmp_vid_path, detector)
-                            detected_frames = int(hand_mask.any(axis=1).sum())
-                            left_f = int(hand_mask[:, 0].sum())
-                            right_f = int(hand_mask[:, 1].sum())
-                            if detected_frames == 0:
-                                st.warning("No hands detected in the uploaded video.")
-                            else:
-                                pred = predictor.predict(features, confidence_threshold=confidence_threshold)
-                                st.session_state.last_prediction = pred
-                                st.session_state.last_recognized_raw = pred.raw_label
-                                st.session_state.recognition_status = (
-                                    f"Uploaded video ({detected_frames}/30 frames | L:{left_f}/30, R:{right_f}/30)."
-                                )
-                                if auto_speak and pred.is_confident:
-                                    try:
-                                        st.session_state.tts_audio_bytes = synthesize_speech_wav(
-                                            pred.display_label
-                                        )
-                                    except Exception:
-                                        pass
-                                st.rerun()
+                        _run_video_prediction_ui(
+                            tmp_vid_path,
+                            "Uploaded video",
+                            predictor,
+                            detector,
+                            confidence_threshold,
+                            auto_speak,
+                        )
                     finally:
                         tmp_vid_path.unlink(missing_ok=True)
 
-            with ds_tab:
-                sample_videos = sorted((DATASET_DIR / "raw" / "videos").rglob("*.MOV"))
-                if sample_videos:
-                    selected_rel = st.selectbox(
-                        "Select video",
-                        [str(p.relative_to(DATASET_DIR / "raw" / "videos")) for p in sample_videos],
-                    )
-                    if st.button("Run Prediction", key="run_sample_video_btn", type="primary"):
-                        video_path = DATASET_DIR / "raw" / "videos" / selected_rel
-                        with st.spinner("Processing 30 frames..."):
-                            features, hand_mask = extract_video_features(video_path, detector)
-                            detected_frames = int(hand_mask.any(axis=1).sum())
-                            left_f = int(hand_mask[:, 0].sum())
-                            right_f = int(hand_mask[:, 1].sum())
-                            if detected_frames == 0:
-                                st.warning("No hands detected in the selected video.")
-                            else:
-                                pred = predictor.predict(features, confidence_threshold=confidence_threshold)
-                                st.session_state.last_prediction = pred
-                                st.session_state.last_recognized_raw = pred.raw_label
-                                st.session_state.recognition_status = (
-                                    f"Tested ({detected_frames}/30 frames | L:{left_f}/30, R:{right_f}/30)."
-                                )
-                                if auto_speak and pred.is_confident:
-                                    try:
-                                        st.session_state.tts_audio_bytes = synthesize_speech_wav(
-                                            pred.display_label
-                                        )
-                                    except Exception:
-                                        pass
-                                st.rerun()
+            with sample_tab:
+                raw_videos = sorted((DATASET_DIR / "raw" / "videos").rglob("*.MOV"))
+                if raw_videos:
+                    raw_root = DATASET_DIR / "raw" / "videos"
+                    choices = {str(p.relative_to(raw_root)): p for p in raw_videos}
                 else:
-                    st.caption("No raw .MOV videos found under dataset/raw/videos/.")
+                    sample_mp4s = sorted(SIGN_VIDEOS_DIR.glob("*.mp4"))
+                    choices = {p.name: p for p in sample_mp4s}
+
+                if choices:
+                    selected_key = st.selectbox("Select video", list(choices.keys()))
+                    if st.button("Run Prediction", key="run_sample_video_btn", type="primary"):
+                        _run_video_prediction_ui(
+                            choices[selected_key],
+                            "Tested video",
+                            predictor,
+                            detector,
+                            confidence_threshold,
+                            auto_speak,
+                        )
+                else:
+                    st.caption("No sample ISL videos found.")
         return
 
-    cap = cv2.VideoCapture(int(camera_index), cv2.CAP_DSHOW)
-    if not cap.isOpened():
+    cap = (
+        cv2.VideoCapture(int(camera_index), cv2.CAP_DSHOW)
+        if sys.platform.startswith("win")
+        else cv2.VideoCapture(int(camera_index))
+    )
+    if not cap.isOpened() and sys.platform.startswith("win"):
         cap = cv2.VideoCapture(int(camera_index))
 
     if not cap.isOpened():
         st.session_state.webcam_running = False
-        st.error(
-            f"Unable to access webcam at index {camera_index}. "
-            "Verify camera permissions in Windows Settings."
-        )
+        if sys.platform.startswith("linux"):
+            st.warning(
+                "No camera device is attached to this server (cloud deployments do not have "
+                "direct access to your local webcam via OpenCV). Use **Upload Video** or "
+                "**Sample ISL Clips** below, or run `python -m streamlit run app.py` locally for live webcam."
+            )
+        else:
+            st.error(
+                f"Unable to access webcam at index {camera_index}. "
+                "Verify camera permissions in Windows Settings."
+            )
         return
 
     # Request 16:9 HD framing matching the 1920x1080 INCLUDE training aspect ratio
