@@ -68,7 +68,10 @@ def create_hand_landmarker(
     ``min_hand_presence_confidence=0.3``.
     """
     resolved_path = get_hand_landmarker_path(model_path)
-    base_options = mp.tasks.BaseOptions(model_asset_path=str(resolved_path))
+    base_options = mp.tasks.BaseOptions(
+        model_asset_path=str(resolved_path),
+        delegate=mp.tasks.BaseOptions.Delegate.CPU,
+    )
     options = mp.tasks.vision.HandLandmarkerOptions(
         base_options=base_options,
         running_mode=mp.tasks.vision.RunningMode.IMAGE,
