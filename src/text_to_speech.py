@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -58,10 +60,10 @@ def synthesize_speech_wav(
         engine.save_to_file(cleaned, str(temp_file))
         engine.runAndWait()
 
-        if not temp_file.is_file() or temp_file.stat().st_size == 0:
-            raise RuntimeError("TTS engine produced an empty audio file.")
-
-        return temp_file.read_bytes()
+        if temp_file.is_file() and temp_file.stat().st_size > 0:
+            return temp_file.read_bytes()
+    except Exception:
+        pass
     finally:
         if engine is not None:
             try:
@@ -69,11 +71,6 @@ def synthesize_speech_wav(
             except Exception:
                 pass
         _clear_pyttsx3_cache()
-        if temp_file.exists():
-            try:
-                temp_file.unlink()
-            except OSError:
-                pass
         if com_initialized:
             try:
                 import pythoncom  # type: ignore
@@ -81,6 +78,26 @@ def synthesize_speech_wav(
                 pythoncom.CoUninitialize()
             except Exception:
                 pass
+
+    # Linux/cloud fallback using espeak-ng / espeak CLI if pyttsx3 failed
+    try:
+        espeak_bin = shutil.which("espeak-ng") or shutil.which("espeak")
+        if espeak_bin:
+            proc = subprocess.run(
+                [espeak_bin, "-s", str(rate), "-w", str(temp_file), cleaned],
+                capture_output=True,
+                timeout=20,
+            )
+            if proc.returncode == 0 and temp_file.is_file() and temp_file.stat().st_size > 0:
+                return temp_file.read_bytes()
+    finally:
+        if temp_file.exists():
+            try:
+                temp_file.unlink()
+            except OSError:
+                pass
+
+    raise RuntimeError("TTS engine could not synthesize speech in this environment.")
 
 
 def speak_text_directly(

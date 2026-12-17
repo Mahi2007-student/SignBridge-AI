@@ -8,8 +8,12 @@ from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
-import sounddevice as sd
 import speech_recognition as sr
+
+try:
+    import sounddevice as _sd
+except Exception:
+    _sd = None
 
 
 @dataclass
@@ -34,8 +38,10 @@ def _numpy_pcm16_to_wav_bytes(audio_int16: np.ndarray, sample_rate: int) -> byte
 
 def list_input_microphones() -> list[str]:
     """Return available audio input device names on the local machine."""
+    if _sd is None:
+        return []
     try:
-        devices = sd.query_devices()
+        devices = _sd.query_devices()
         return [
             d["name"]
             for d in devices
@@ -108,15 +114,25 @@ def record_and_transcribe_microphone(
             error_message="Recording duration must be positive.",
         )
 
+    if _sd is None:
+        return TranscriptionResult(
+            success=False,
+            text="",
+            error_message=(
+                "System microphone capture is unavailable in this environment. "
+                "Use the Browser Microphone tab or enter text manually."
+            ),
+        )
+
     try:
         num_samples = int(duration_seconds * sample_rate)
-        recording = sd.rec(
+        recording = _sd.rec(
             num_samples,
             samplerate=sample_rate,
             channels=1,
             dtype="int16",
         )
-        sd.wait()
+        _sd.wait()
     except Exception as exc:
         return TranscriptionResult(
             success=False,
