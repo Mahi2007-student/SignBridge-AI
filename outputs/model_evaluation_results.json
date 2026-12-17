@@ -1,0 +1,152 @@
+{
+    "LSTM": {
+        "accuracy": 0.5517241379310345,
+        "macro_precision": 0.5154320987654322,
+        "macro_recall": 0.5542328042328042,
+        "macro_f1": 0.5220797720797721,
+        "classification_report": {
+            "1. loud": {
+                "precision": 0.75,
+                "recall": 0.75,
+                "f1-score": 0.75,
+                "support": 4.0
+            },
+            "3. happy": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1-score": 0.0,
+                "support": 2.0
+            },
+            "78. long": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 2.0
+            },
+            "79. short": {
+                "precision": 0.6666666666666666,
+                "recall": 0.5714285714285714,
+                "f1-score": 0.6153846153846154,
+                "support": 7.0
+            },
+            "83. big large": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1-score": 0.0,
+                "support": 1.0
+            },
+            "84. small little": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1-score": 0.0,
+                "support": 5.0
+            },
+            "87. hot": {
+                "precision": 0.2222222222222222,
+                "recall": 0.6666666666666666,
+                "f1-score": 0.3333333333333333,
+                "support": 3.0
+            },
+            "94. good": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 3.0
+            },
+            "97. dry": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 2.0
+            },
+            "accuracy": 0.5517241379310345,
+            "macro avg": {
+                "precision": 0.5154320987654322,
+                "recall": 0.5542328042328042,
+                "f1-score": 0.5220797720797721,
+                "support": 29.0
+            },
+            "weighted avg": {
+                "precision": 0.528735632183908,
+                "recall": 0.5517241379310345,
+                "f1-score": 0.5278514588859416,
+                "support": 29.0
+            }
+        }
+    },
+    "Temporal CNN": {
+        "accuracy": 0.6551724137931034,
+        "macro_precision": 0.7555555555555555,
+        "macro_recall": 0.7216931216931217,
+        "macro_f1": 0.7200811534144868,
+        "classification_report": {
+            "1. loud": {
+                "precision": 0.8,
+                "recall": 1.0,
+                "f1-score": 0.8888888888888888,
+                "support": 4.0
+            },
+            "3. happy": {
+                "precision": 0.5,
+                "recall": 0.5,
+                "f1-score": 0.5,
+                "support": 2.0
+            },
+            "78. long": {
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1-score": 0.6666666666666666,
+                "support": 2.0
+            },
+            "79. short": {
+                "precision": 0.5,
+                "recall": 0.42857142857142855,
+                "f1-score": 0.46153846153846156,
+                "support": 7.0
+            },
+            "83. big large": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 1.0
+            },
+            "84. small little": {
+                "precision": 0.3333333333333333,
+                "recall": 0.4,
+                "f1-score": 0.36363636363636365,
+                "support": 5.0
+            },
+            "87. hot": {
+                "precision": 1.0,
+                "recall": 0.6666666666666666,
+                "f1-score": 0.8,
+                "support": 3.0
+            },
+            "94. good": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 3.0
+            },
+            "97. dry": {
+                "precision": 0.6666666666666666,
+                "recall": 1.0,
+                "f1-score": 0.8,
+                "support": 2.0
+            },
+            "accuracy": 0.6551724137931034,
+            "macro avg": {
+                "precision": 0.7555555555555555,
+                "recall": 0.7216931216931217,
+                "f1-score": 0.7200811534144868,
+                "support": 29.0
+            },
+            "weighted avg": {
+                "precision": 0.6793103448275862,
+                "recall": 0.6551724137931034,
+                "f1-score": 0.653028963373791,
+                "support": 29.0
+            }
+        }
+    }
+}

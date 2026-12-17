@@ -1,0 +1,193 @@
+video_path,label,frames_checked,frames_with_hands,frames_without_hands,left_hand_frames,right_hand_frames,detection_percentage
+Adjectives/3. happy/MVI_9297.MOV,3. happy,30,21,9,18,17,70.0
+Adjectives/1. loud/MVI_9536.MOV,1. loud,30,29,1,26,25,96.67
+Adjectives/1. loud/MVI_5336.MOV,1. loud,30,24,6,22,23,80.0
+Adjectives/78. long/MVI_5108.MOV,78. long,30,28,2,26,23,93.33
+Adjectives/97. dry/MVI_9521.MOV,97. dry,30,30,0,24,24,100.0
+Adjectives/1. loud/MVI_9534.MOV,1. loud,30,29,1,26,27,96.67
+Adjectives/78. long/MVI_9460.MOV,78. long,30,26,4,26,22,86.67
+Adjectives/79. short/MVI_9221.MOV,79. short,30,26,4,24,20,86.67
+Adjectives/87. hot/MVI_5295.MOV,87. hot,30,26,4,25,24,86.67
+Adjectives/83. big large/MVI_5125.MOV,83. big large,30,26,4,24,24,86.67
+Home/28. Window/MVI_8768.MP4,79. short,30,21,9,20,15,70.0
+Adjectives/1. loud/MVI_5335.MOV,1. loud,30,24,6,23,24,80.0
+Adjectives/79. short/MVI_9463.MOV,79. short,30,28,2,24,28,93.33
+Adjectives/97. dry/MVI_9278.MOV,97. dry,30,27,3,22,23,90.0
+Adjectives/97. dry/MVI_5327.MOV,97. dry,30,28,2,25,24,93.33
+Adjectives/83. big large/MVI_5205.MOV,83. big large,30,24,6,20,22,80.0
+Adjectives/87. hot/MVI_5137.MOV,87. hot,30,27,3,24,17,90.0
+Adjectives/94. good/MVI_5316.MOV,94. good,30,30,0,30,25,100.0
+Adjectives/3. happy/MVI_9454.MOV,3. happy,30,21,9,20,18,70.0
+Adjectives/84. small little/MVI_9237.MOV,84. small little,30,26,4,23,24,86.67
+Adjectives/79. short/MVI_5189.MOV,79. short,30,26,4,25,22,86.67
+Adjectives/3. happy/MVI_5341.MOV,3. happy,30,22,8,16,22,73.33
+Adjectives/94. good/MVI_5317.MOV,94. good,30,30,0,30,25,100.0
+Adjectives/87. hot/MVI_5216.MOV,87. hot,30,28,2,17,19,93.33
+Adjectives/78. long/MVI_9219.MOV,78. long,30,25,5,25,19,83.33
+Adjectives/78. long/MVI_9459.MOV,78. long,30,26,4,23,22,86.67
+Adjectives/84. small little/MVI_5206.MOV,84. small little,30,25,5,23,21,83.33
+Adjectives/84. small little/MVI_9238.MOV,84. small little,30,24,6,22,21,80.0
+People/76. Neighbour/MVI_3959.MOV,84. small little,30,28,2,27,19,93.33
+Adjectives/3. happy/MVI_5343.MOV,3. happy,30,27,3,24,26,90.0
+Adjectives/87. hot/MVI_9329.MOV,87. hot,30,23,7,17,14,76.67
+Adjectives/97. dry/MVI_5328.MOV,97. dry,30,29,1,25,24,96.67
+Adjectives/79. short/MVI_5270.MOV,79. short,30,25,5,25,22,83.33
+Adjectives/94. good/MVI_5158.MOV,94. good,30,30,0,30,19,100.0
+Adjectives/1. loud/MVI_9368.MOV,1. loud,30,25,5,25,21,83.33
+Adjectives/3. happy/MVI_5183.MOV,3. happy,30,25,5,21,24,83.33
+Adjectives/83. big large/MVI_9234.MOV,83. big large,30,19,11,16,19,63.33
+Adjectives/97. dry/MVI_9279.MOV,97. dry,30,26,4,21,19,86.67
+Adjectives/78. long/MVI_5266.MOV,78. long,30,29,1,24,27,96.67
+Adjectives/3. happy/MVI_9296.MOV,3. happy,30,21,9,21,17,70.0
+Adjectives/84. small little/MVI_5286.MOV,84. small little,30,24,6,21,24,80.0
+Adjectives/94. good/MVI_9512.MOV,94. good,30,30,0,30,25,100.0
+Adjectives/1. loud/MVI_5177.MOV,1. loud,30,27,3,26,25,90.0
+Adjectives/1. loud/MVI_9370.MOV,1. loud,30,25,5,25,19,83.33
+Adjectives/79. short/MVI_5110.MOV,79. short,30,25,5,25,22,83.33
+Adjectives/79. short/MVI_9462.MOV,79. short,30,25,5,24,24,83.33
+Adjectives/83. big large/MVI_5124.MOV,83. big large,30,26,4,25,22,86.67
+Adjectives/94. good/MVI_9269.MOV,94. good,30,30,0,30,23,100.0
+Adjectives/79. short/MVI_5191.MOV,79. short,30,26,4,21,23,86.67
+Adjectives/1. loud/MVI_5178.MOV,1. loud,30,28,2,27,27,93.33
+Adjectives/1. loud/MVI_9291.MOV,1. loud,30,27,3,27,23,90.0
+Adjectives/84. small little/MVI_5208.MOV,84. small little,30,25,5,23,21,83.33
+Adjectives/79. short/MVI_9302.MOV,79. short,30,20,10,18,16,66.67
+Adjectives/97. dry/MVI_9440.MOV,97. dry,30,27,3,22,22,90.0
+Adjectives/1. loud/MVI_9535.MOV,1. loud,30,29,1,26,27,96.67
+Adjectives/79. short/MVI_9301.MOV,79. short,30,23,7,20,19,76.67
+Adjectives/94. good/MVI_9350.MOV,94. good,30,30,0,30,19,100.0
+Adjectives/1. loud/MVI_5259.MOV,1. loud,30,26,4,24,25,86.67
+Adjectives/78. long/MVI_9378.MOV,78. long,30,27,3,20,19,90.0
+Adjectives/83. big large/MVI_5283.MOV,83. big large,30,27,3,23,20,90.0
+Adjectives/84. small little/MVI_9319.MOV,84. small little,30,24,6,24,21,80.0
+Adjectives/84. small little/MVI_9478.MOV,84. small little,30,25,5,24,24,83.33
+Adjectives/97. dry/MVI_9361.MOV,97. dry,30,27,3,23,20,90.0
+Adjectives/78. long/MVI_5107.MOV,78. long,30,27,3,23,24,90.0
+Adjectives/84. small little/MVI_9400.MOV,84. small little,30,22,8,19,18,73.33
+Adjectives/84. small little/MVI_9480.MOV,84. small little,30,27,3,18,24,90.0
+Adjectives/83. big large/MVI_5204.MOV,83. big large,30,24,6,21,20,80.0
+Adjectives/79. short/MVI_9380.MOV,79. short,30,24,6,22,22,80.0
+Adjectives/84. small little/MVI_5287.MOV,84. small little,30,26,4,23,25,86.67
+Adjectives/83. big large/MVI_9396.MOV,83. big large,30,23,7,21,19,76.67
+Adjectives/79. short/MVI_9303.MOV,79. short,30,19,11,15,17,63.33
+Adjectives/84. small little/MVI_9320.MOV,84. small little,30,23,7,22,19,76.67
+Adjectives/78. long/MVI_9298.MOV,78. long,30,28,2,21,21,93.33
+Adjectives/97. dry/MVI_5169.MOV,97. dry,30,30,0,27,18,100.0
+Adjectives/94. good/MVI_9511.MOV,94. good,30,30,0,30,25,100.0
+Adjectives/78. long/MVI_9377.MOV,78. long,30,30,0,24,23,100.0
+Adjectives/97. dry/MVI_9439.MOV,97. dry,30,27,3,24,18,90.0
+Adjectives/94. good/MVI_5238.MOV,94. good,30,30,0,30,25,100.0
+Adjectives/97. dry/MVI_5326.MOV,97. dry,30,27,3,24,22,90.0
+Adjectives/87. hot/MVI_5296.MOV,87. hot,30,28,2,23,25,93.33
+Adjectives/3. happy/MVI_9376.MOV,3. happy,30,26,4,24,15,86.67
+Adjectives/84. small little/MVI_5127.MOV,84. small little,30,26,4,19,23,86.67
+Adjectives/83. big large/MVI_9233.MOV,83. big large,30,18,12,16,17,60.0
+Adjectives/1. loud/MVI_9449.MOV,1. loud,30,23,7,23,22,76.67
+Adjectives/94. good/MVI_5318.MOV,94. good,30,30,0,30,26,100.0
+Adjectives/87. hot/MVI_9410.MOV,87. hot,30,22,8,17,17,73.33
+Adjectives/87. hot/MVI_9249.MOV,87. hot,30,27,3,18,18,90.0
+Adjectives/97. dry/MVI_5249.MOV,97. dry,30,29,1,26,21,96.67
+Adjectives/3. happy/MVI_9295.MOV,3. happy,30,20,10,19,15,66.67
+Adjectives/84. small little/MVI_9397.MOV,84. small little,30,25,5,24,20,83.33
+Adjectives/87. hot/MVI_9488.MOV,87. hot,30,28,2,27,17,93.33
+Adjectives/87. hot/MVI_9489.MOV,87. hot,30,28,2,23,23,93.33
+Adjectives/3. happy/MVI_9541.MOV,3. happy,30,28,2,27,25,93.33
+Adjectives/97. dry/MVI_9359.MOV,97. dry,30,28,2,23,20,93.33
+Adjectives/78. long/MVI_9379.MOV,78. long,30,27,3,21,23,90.0
+Adjectives/87. hot/MVI_5138.MOV,87. hot,30,24,6,19,19,80.0
+Adjectives/87. hot/MVI_5297.MOV,87. hot,30,28,2,19,27,93.33
+Adjectives/84. small little/MVI_9479.MOV,84. small little,30,27,3,25,20,90.0
+Adjectives/94. good/MVI_5160.MOV,94. good,30,30,0,30,24,100.0
+Adjectives/78. long/MVI_5106.MOV,78. long,30,29,1,26,24,96.67
+Adjectives/94. good/MVI_9351.MOV,94. good,30,30,0,30,23,100.0
+Adjectives/94. good/MVI_9268.MOV,94. good,30,30,0,30,22,100.0
+Adjectives/83. big large/MVI_9477.MOV,83. big large,30,25,5,22,22,83.33
+Adjectives/83. big large/MVI_9476.MOV,83. big large,30,25,5,21,22,83.33
+Adjectives/78. long/MVI_5186.MOV,78. long,30,28,2,24,25,93.33
+Adjectives/1. loud/MVI_5258.MOV,1. loud,30,27,3,25,27,90.0
+Adjectives/83. big large/MVI_5203.MOV,83. big large,30,23,7,20,21,76.67
+Adjectives/3. happy/MVI_9540.MOV,3. happy,30,26,4,26,22,86.67
+Adjectives/78. long/MVI_5268.MOV,78. long,30,30,0,30,25,100.0
+Adjectives/94. good/MVI_5159.MOV,94. good,30,30,0,30,23,100.0
+Adjectives/3. happy/MVI_5263.MOV,3. happy,30,23,7,21,21,76.67
+Adjectives/87. hot/MVI_9409.MOV,87. hot,30,24,6,19,16,80.0
+Adjectives/84. small little/MVI_5288.MOV,84. small little,30,23,7,21,21,76.67
+Adjectives/94. good/MVI_9349.MOV,94. good,30,30,0,30,20,100.0
+Adjectives/3. happy/MVI_5185.MOV,3. happy,30,26,4,19,24,86.67
+Adjectives/87. hot/MVI_9328.MOV,87. hot,30,24,6,15,13,80.0
+Adjectives/94. good/MVI_9431.MOV,94. good,30,30,0,30,23,100.0
+Adjectives/83. big large/MVI_9318.MOV,83. big large,30,24,6,18,20,80.0
+Adjectives/97. dry/MVI_5168.MOV,97. dry,30,29,1,24,18,96.67
+Adjectives/97. dry/MVI_5250.MOV,97. dry,30,28,2,23,21,93.33
+Adjectives/87. hot/MVI_5217.MOV,87. hot,30,27,3,24,16,90.0
+Adjectives/3. happy/MVI_9455.MOV,3. happy,30,21,9,21,18,70.0
+Adjectives/83. big large/MVI_9316.MOV,83. big large,30,23,7,20,17,76.67
+Adjectives/1. loud/MVI_9450.MOV,1. loud,30,24,6,24,20,80.0
+Adjectives/79. short/MVI_9220.MOV,79. short,30,26,4,24,21,86.67
+Adjectives/3. happy/MVI_5184.MOV,3. happy,30,27,3,21,25,90.0
+Adjectives/79. short/MVI_5269.MOV,79. short,30,25,5,22,22,83.33
+Adjectives/78. long/MVI_9300.MOV,78. long,30,28,2,20,21,93.33
+Adjectives/1. loud/MVI_5179.MOV,1. loud,30,27,3,25,25,90.0
+Adjectives/97. dry/MVI_9360.MOV,97. dry,30,26,4,23,17,86.67
+Adjectives/78. long/MVI_9217.MOV,78. long,30,26,4,20,20,86.67
+Adjectives/87. hot/MVI_9247.MOV,87. hot,30,24,6,20,17,80.0
+Adjectives/3. happy/MVI_9374.MOV,3. happy,30,26,4,25,18,86.67
+Adjectives/83. big large/MVI_9395.MOV,83. big large,30,23,7,23,19,76.67
+Adjectives/79. short/MVI_5271.MOV,79. short,30,26,4,25,25,86.67
+Adjectives/79. short/MVI_5111.MOV,79. short,30,27,3,26,24,90.0
+Adjectives/83. big large/MVI_9235.MOV,83. big large,30,21,9,18,17,70.0
+Adjectives/1. loud/MVI_9448.MOV,1. loud,30,24,6,24,22,80.0
+Adjectives/97. dry/MVI_9523.MOV,97. dry,30,28,2,26,21,93.33
+Adjectives/83. big large/MVI_9317.MOV,83. big large,30,21,9,19,17,70.0
+Adjectives/79. short/MVI_9382.MOV,79. short,30,25,5,22,24,83.33
+Adjectives/87. hot/MVI_5136.MOV,87. hot,30,27,3,24,21,90.0
+Adjectives/94. good/MVI_5240.MOV,94. good,30,30,0,30,28,100.0
+Adjectives/97. dry/MVI_5167.MOV,97. dry,30,28,2,25,21,93.33
+Adjectives/83. big large/MVI_5284.MOV,83. big large,30,26,4,20,22,86.67
+Adjectives/84. small little/MVI_9236.MOV,84. small little,30,23,7,22,18,76.67
+Adjectives/94. good/MVI_9432.MOV,94. good,30,30,0,30,24,100.0
+Adjectives/78. long/MVI_5188.MOV,78. long,30,26,4,19,26,86.67
+Adjectives/1. loud/MVI_9290.MOV,1. loud,30,26,4,26,17,86.67
+Adjectives/83. big large/MVI_5123.MOV,83. big large,30,24,6,22,22,80.0
+Adjectives/3. happy/MVI_5264.MOV,3. happy,30,23,7,21,22,76.67
+Adjectives/78. long/MVI_9299.MOV,78. long,30,26,4,19,21,86.67
+Adjectives/79. short/MVI_5112.MOV,79. short,30,27,3,26,23,90.0
+Adjectives/78. long/MVI_5187.MOV,78. long,30,28,2,24,25,93.33
+Adjectives/3. happy/MVI_9542.MOV,3. happy,30,27,3,24,22,90.0
+Adjectives/3. happy/MVI_9375.MOV,3. happy,30,26,4,25,16,86.67
+Adjectives/79. short/MVI_9381.MOV,79. short,30,25,5,21,22,83.33
+Adjectives/84. small little/MVI_5128.MOV,84. small little,30,25,5,21,21,83.33
+Adjectives/84. small little/MVI_5126.MOV,84. small little,30,26,4,24,24,86.67
+Adjectives/97. dry/MVI_9277.MOV,97. dry,30,27,3,22,22,90.0
+Adjectives/97. dry/MVI_9441.MOV,97. dry,30,25,5,20,18,83.33
+Adjectives/1. loud/MVI_5337.MOV,1. loud,30,25,5,24,25,83.33
+Adjectives/1. loud/MVI_5257.MOV,1. loud,30,27,3,25,26,90.0
+Adjectives/3. happy/MVI_5342.MOV,3. happy,30,24,6,20,22,80.0
+Adjectives/94. good/MVI_9270.MOV,94. good,30,30,0,30,20,100.0
+Adjectives/94. good/MVI_9510.MOV,94. good,30,30,0,30,23,100.0
+Adjectives/83. big large/MVI_5285.MOV,83. big large,30,25,5,21,19,83.33
+Adjectives/84. small little/MVI_9398.MOV,84. small little,30,22,8,21,19,73.33
+Adjectives/87. hot/MVI_5218.MOV,87. hot,30,26,4,19,17,86.67
+Adjectives/78. long/MVI_9218.MOV,78. long,30,24,6,20,21,80.0
+Adjectives/87. hot/MVI_9330.MOV,87. hot,30,22,8,15,17,73.33
+Adjectives/3. happy/MVI_5265.MOV,3. happy,30,20,10,18,19,66.67
+Adjectives/84. small little/MVI_9321.MOV,84. small little,30,23,7,22,21,76.67
+Adjectives/97. dry/MVI_9522.MOV,97. dry,30,27,3,24,21,90.0
+Adjectives/79. short/MVI_9461.MOV,79. short,30,27,3,27,24,90.0
+Adjectives/78. long/MVI_9458.MOV,78. long,30,28,2,27,23,93.33
+Adjectives/91. new/MVI_5307.MOV,84. small little,30,30,0,30,19,100.0
+Adjectives/84. small little/MVI_5207.MOV,84. small little,30,25,5,22,20,83.33
+Adjectives/83. big large/MVI_9394.MOV,83. big large,30,24,6,22,22,80.0
+Adjectives/3. happy/MVI_9456.MOV,3. happy,30,23,7,21,18,76.67
+Adjectives/78. long/MVI_5267.MOV,78. long,30,29,1,22,27,96.67
+Adjectives/97. dry/MVI_5248.MOV,97. dry,30,26,4,23,20,86.67
+Adjectives/79. short/MVI_5190.MOV,79. short,30,26,4,22,23,86.67
+Adjectives/87. hot/MVI_9408.MOV,87. hot,30,21,9,17,12,70.0
+Adjectives/94. good/MVI_9430.MOV,94. good,30,30,0,30,24,100.0
+Adjectives/83. big large/MVI_9475.MOV,83. big large,30,24,6,22,22,80.0
+Adjectives/87. hot/MVI_9248.MOV,87. hot,30,24,6,19,17,80.0
+Adjectives/87. hot/MVI_9487.MOV,87. hot,30,29,1,25,20,96.67
+Adjectives/1. loud/MVI_9369.MOV,1. loud,30,24,6,24,23,80.0
+Adjectives/1. loud/MVI_9289.MOV,1. loud,30,25,5,24,24,83.33
+Adjectives/94. good/MVI_5239.MOV,94. good,30,30,0,30,24,100.0
+Adjectives/79. short/MVI_9222.MOV,79. short,30,24,6,23,22,80.0

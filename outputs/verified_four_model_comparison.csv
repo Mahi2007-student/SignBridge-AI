@@ -1,0 +1,5 @@
+Model,Features,Correct,Accuracy (%),Macro Precision (%),Macro Recall (%),Macro F1 (%)
+Original LSTM,126,16/29,55.17,51.54,55.42,52.21
+Original CNN,126,19/29,65.52,75.56,72.17,72.01
+Experimental LSTM,136,23/29,79.31,80.42,78.52,76.23
+Experimental CNN,136,24/29,82.76,86.67,90.16,84.74

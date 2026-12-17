@@ -1,0 +1,10 @@
+label,video_path,frames_checked,frames_with_hands,frames_with_two_hands,frames_without_hands,detection_percentage
+1. loud,Adjectives/1. loud/MVI_9536.MOV,30,29,22,1,96.67
+3. happy,Adjectives/3. happy/MVI_9297.MOV,30,21,15,9,70.0
+78. long,Adjectives/78. long/MVI_5108.MOV,30,28,23,2,93.33
+79. short,Adjectives/79. short/MVI_9221.MOV,30,26,19,4,86.67
+83. big large,Adjectives/83. big large/MVI_5125.MOV,30,26,23,4,86.67
+84. small little,Adjectives/84. small little/MVI_9237.MOV,30,26,22,4,86.67
+87. hot,Adjectives/87. hot/MVI_5295.MOV,30,26,23,4,86.67
+94. good,Adjectives/94. good/MVI_5316.MOV,30,30,26,0,100.0
+97. dry,Adjectives/97. dry/MVI_9521.MOV,30,30,19,0,100.0

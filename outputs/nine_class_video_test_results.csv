@@ -1,0 +1,10 @@
+Actual,Predicted,Confidence (%),Correct,Detected frames,Video
+1. loud,1. loud,98.58,True,29,Adjectives/1. loud/MVI_9534.MOV
+94. good,94. good,98.02,True,30,Adjectives/94. good/MVI_5316.MOV
+84. small little,79. short,67.2,False,26,Adjectives/84. small little/MVI_9237.MOV
+79. short,84. small little,32.3,False,26,Adjectives/79. short/MVI_5189.MOV
+97. dry,97. dry,73.4,True,29,Adjectives/97. dry/MVI_5328.MOV
+87. hot,87. hot,83.81,True,22,Adjectives/87. hot/MVI_9410.MOV
+3. happy,3. happy,49.26,True,20,Adjectives/3. happy/MVI_9295.MOV
+78. long,78. long,68.54,True,28,Adjectives/78. long/MVI_5186.MOV
+83. big large,83. big large,69.9,True,24,Adjectives/83. big large/MVI_9318.MOV
