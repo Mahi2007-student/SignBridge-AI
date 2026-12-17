@@ -1,0 +1,31 @@
+# Python / Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+env_name/
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.ipynb_checkpoints/
+
+# Pytest / Temporary files
+.pytest_cache/
+*.tmp
+*.wav
+signbridge_tts_*.wav
+
+# Large raw video archives & temporary downloads
+dataset/raw/archives/*.zip
+dataset/raw/videos/
+*.MOV
+*.mov
+
+# Duplicate nested model directory (models/ on main is canonical)
+models/models/

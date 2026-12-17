@@ -1,0 +1,50 @@
+{
+  "notes": "Verified Indian Sign Language (ISL) vocabulary sourced from ai4bharat/INCLUDE (Zenodo record 4010759). Word-by-word lookup is not full ISL grammar translation.",
+  "signs": {
+    "loud": {
+      "video": "loud.mp4",
+      "source": "ai4bharat/INCLUDE (Adjectives/1. loud)",
+      "aliases": ["loud", "noisy"]
+    },
+    "happy": {
+      "video": "happy.mp4",
+      "source": "ai4bharat/INCLUDE (Adjectives/3. happy)",
+      "aliases": ["happy", "joyful", "glad"]
+    },
+    "long": {
+      "video": "long.mp4",
+      "source": "ai4bharat/INCLUDE (Adjectives/78. long)",
+      "aliases": ["long"]
+    },
+    "short": {
+      "video": "short.mp4",
+      "source": "ai4bharat/INCLUDE (Adjectives/79. short)",
+      "aliases": ["short"]
+    },
+    "big large": {
+      "video": "big_large.mp4",
+      "source": "ai4bharat/INCLUDE (Adjectives/83. big large)",
+      "aliases": ["big large", "big", "large"]
+    },
+    "small little": {
+      "video": "small_little.mp4",
+      "source": "ai4bharat/INCLUDE (Adjectives/84. small little)",
+      "aliases": ["small little", "small", "little"]
+    },
+    "hot": {
+      "video": "hot.mp4",
+      "source": "ai4bharat/INCLUDE (Adjectives/87. hot)",
+      "aliases": ["hot", "warm"]
+    },
+    "good": {
+      "video": "good.mp4",
+      "source": "ai4bharat/INCLUDE (Adjectives/94. good)",
+      "aliases": ["good", "fine", "nice"]
+    },
+    "dry": {
+      "video": "dry.mp4",
+      "source": "ai4bharat/INCLUDE (Adjectives/97. dry)",
+      "aliases": ["dry"]
+    }
+  }
+}
