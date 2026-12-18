@@ -1,0 +1,17 @@
+{
+  "model_path": "models\\signbridge_cnn_generalized.keras",
+  "input_shape": [
+    null,
+    30,
+    153
+  ],
+  "num_classes": 9,
+  "train_augmented_samples": 3886,
+  "metrics": {
+    "train_accuracy": 1.0,
+    "val_accuracy": 0.9655,
+    "test_accuracy": 1.0,
+    "test_left_only_accuracy": 0.931,
+    "test_right_only_accuracy": 0.9655
+  }
+}

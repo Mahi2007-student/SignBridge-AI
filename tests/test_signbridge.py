@@ -9,6 +9,7 @@ from src import DATASET_DIR, OUTPUTS_DIR, SIGN_VIDEOS_DIR
 from src.data_preprocessing import (
     NUM_FEATURES,
     NUM_FRAMES,
+    NUM_INVARIANT_FEATURES,
     build_sequence_tensor,
     extract_frame_features_from_detection,
     extract_video_features,
@@ -56,7 +57,7 @@ def test_label_mapping_exact_order() -> None:
 
 
 def test_model_loads_and_matches_notebook_test_accuracy() -> None:
-    predictor = SignPredictor()
+    predictor = SignPredictor(use_generalized=False)
     assert tuple(predictor.model.input_shape) == (None, NUM_FRAMES, NUM_FEATURES)
     assert tuple(predictor.model.output_shape) == (None, 9)
 
@@ -79,6 +80,52 @@ def test_model_loads_and_matches_notebook_test_accuracy() -> None:
 
     assert len(test_idx) == 29
     assert correct == 19  # 65.52% exact match to notebook Cell 118
+
+
+def test_generalized_model_handles_webcam_shifts_and_single_hand() -> None:
+    predictor = SignPredictor()
+    assert tuple(predictor.model.input_shape) == (None, NUM_FRAMES, NUM_INVARIANT_FEATURES)
+    assert tuple(predictor.model.output_shape) == (None, 9)
+
+    features_npz = OUTPUTS_DIR / "landmark_features.npz"
+    split_npz = OUTPUTS_DIR / "dataset_split_indices.npz"
+    if not features_npz.is_file() or not split_npz.is_file():
+        pytest.skip("Saved feature/split NPZ files not available.")
+
+    data = np.load(features_npz, allow_pickle=True)
+    splits = np.load(split_npz)
+    X = data["X"]
+    labels = data["labels"]
+    test_idx = splits["test_idx"]
+
+    # Clean test set
+    clean_correct = sum(
+        predictor.predict(X[idx], confidence_threshold=0.0).raw_label == str(labels[idx])
+        for idx in test_idx
+    )
+    assert clean_correct >= 26  # >= 90% on held-out test set
+
+    # Simulated close-up / shifted webcam framing (1.8x zoom + offset)
+    zoomed = X[test_idx].copy().reshape(len(test_idx), NUM_FRAMES, 2, 21, 3)
+    active = np.any(zoomed != 0, axis=(3, 4))
+    zoomed[active, :, 0] = np.clip((zoomed[active, :, 0] - 0.5) * 1.8 + 0.58, 0.0, 1.0)
+    zoomed[active, :, 1] = np.clip((zoomed[active, :, 1] - 0.55) * 1.8 + 0.42, 0.0, 1.0)
+    zoomed[active, :, 2] = zoomed[active, :, 2] * 1.8
+    zoomed = zoomed.reshape(len(test_idx), NUM_FRAMES, NUM_FEATURES)
+    webcam_correct = sum(
+        predictor.predict(zoomed[k], confidence_threshold=0.0).raw_label == str(labels[idx])
+        for k, idx in enumerate(test_idx)
+    )
+    assert webcam_correct >= 25
+
+    # Single-hand (Right-only) fallback check
+    right_only = X[test_idx].copy()
+    right_only[:, :, :63] = 0.0
+    right_correct = sum(
+        predictor.predict(right_only[k], confidence_threshold=0.0).raw_label == str(labels[idx])
+        for k, idx in enumerate(test_idx)
+    )
+    assert right_correct >= 25
 
 
 def test_zero_sequence_rejected() -> None:
