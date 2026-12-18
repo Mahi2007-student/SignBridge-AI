@@ -622,6 +622,17 @@ def _render_prediction_panel(
             """,
             unsafe_allow_html=True,
         )
+        if show_controls and (
+            st.session_state.get("browser_preview_rgb") is not None
+            or status_text != "Ready."
+        ):
+            if st.button("Clear", key="clear_empty_panel_btn", width="stretch"):
+                st.session_state.last_prediction = None
+                st.session_state.last_recognized_raw = None
+                st.session_state.tts_audio_bytes = None
+                st.session_state.browser_preview_rgb = None
+                st.session_state.recognition_status = "Ready."
+                st.rerun()
         return
 
     panel_cls = "result-panel" if prediction.is_confident else "result-panel result-panel-warn"
@@ -642,14 +653,25 @@ def _render_prediction_panel(
     st.progress(min(max(prediction.confidence, 0.0), 1.0))
 
     if show_controls:
-        if st.button("Speak Word", key="manual_speak_btn", width="stretch"):
-            try:
-                st.session_state.tts_audio_bytes = synthesize_speech_wav(
-                    prediction.display_label
-                )
-                auto_play_audio = True
-            except Exception as exc:
-                st.error(f"Text-to-speech failed: {exc}")
+        col_speak, col_clear = st.columns(2)
+        with col_speak:
+            if st.button("Speak Word", key="manual_speak_btn", width="stretch"):
+                try:
+                    st.session_state.tts_audio_bytes = synthesize_speech_wav(
+                        prediction.display_label
+                    )
+                    auto_play_audio = True
+                except Exception as exc:
+                    st.error(f"Text-to-speech failed: {exc}")
+
+        with col_clear:
+            if st.button("Clear", key="clear_pred_panel_btn", width="stretch"):
+                st.session_state.last_prediction = None
+                st.session_state.last_recognized_raw = None
+                st.session_state.tts_audio_bytes = None
+                st.session_state.browser_preview_rgb = None
+                st.session_state.recognition_status = "Ready."
+                st.rerun()
 
     if render_audio and st.session_state.tts_audio_bytes:
         st.audio(
