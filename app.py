@@ -275,13 +275,13 @@ PAGES = [
 ]
 
 
-@st.cache_resource(show_spinner="Loading model...")
+@st.cache_resource(show_spinner="Loading...")
 def get_predictor() -> SignPredictor:
     """Load the 126-feature SignBridge CNN and label mapping once."""
     return SignPredictor()
 
 
-@st.cache_resource(show_spinner="Initializing MediaPipe Hand Landmarker...")
+@st.cache_resource(show_spinner="Preparing hand tracking...")
 def get_hand_landmarker():
     """Initialize MediaPipe HandLandmarker once per session."""
     return create_hand_landmarker()
@@ -296,7 +296,7 @@ BROWSER_CAM_HTML = """
   </div>
   <div class="bcam-controls">
     <button id="bcam-toggle" class="bcam-btn bcam-btn-sec" type="button">Enable Camera</button>
-    <button id="bcam-capture" class="bcam-btn bcam-btn-pri" type="button" disabled>Capture 30-Frame Sign (2s)</button>
+    <button id="bcam-capture" class="bcam-btn bcam-btn-pri" type="button" disabled>Capture Sign (2s)</button>
   </div>
   <div id="bcam-status" class="bcam-status">Click Enable Camera to allow browser webcam access.</div>
 </div>
@@ -458,12 +458,12 @@ export default function(component) {
       ctx.restore();
       frames.push(canvas.toDataURL('image/jpeg', 0.75));
       badge.textContent = `Capturing ${i + 1}/${totalFrames}`;
-      statusEl.textContent = `Recording sign frames (${i + 1}/${totalFrames})...`;
+      statusEl.textContent = `Recording sign (${i + 1}/${totalFrames})...`;
       await new Promise((r) => setTimeout(r, 65));
     }
 
     badge.textContent = 'Analyzing...';
-    statusEl.textContent = 'Sending 30 frames to MediaPipe + CNN...';
+    statusEl.textContent = 'Analyzing sign...';
     setTriggerValue('frames', frames);
     capturing = false;
     captureBtn.disabled = false;
@@ -661,10 +661,10 @@ def _render_prediction_panel(
         )
 
     if show_controls:
-        with st.expander("Class Probabilities"):
+        with st.expander("All Sign Scores"):
             prob_df = pd.DataFrame(
                 [
-                    {"Sign Class": k, "Probability (%)": round(v * 100, 2)}
+                    {"Sign": k.split(". ", 1)[-1], "Confidence (%)": round(v * 100, 2)}
                     for k, v in sorted(
                         prediction.all_probabilities.items(),
                         key=lambda item: item[1],
@@ -694,7 +694,7 @@ def _render_sign_sequence_output(text: str) -> None:
 
     if result.missing_video_files:
         st.error(
-            "Missing local video files in assets/sign_videos/: "
+            "Missing sign video files: "
             + ", ".join(result.missing_video_files)
         )
 
@@ -793,11 +793,9 @@ def _run_video_prediction_ui(
     auto_speak: bool,
 ) -> None:
     """Run 30-frame dual-view MediaPipe extraction + CNN prediction on a video file."""
-    with st.spinner("Processing 30 frames..."):
+    with st.spinner("Analyzing sign video..."):
         features, hand_mask = extract_video_features(video_path, detector)
         detected_frames = int(hand_mask.any(axis=1).sum())
-        left_f = int(hand_mask[:, 0].sum())
-        right_f = int(hand_mask[:, 1].sum())
         if detected_frames == 0:
             st.warning("No hands detected in the selected video.")
             return
@@ -805,9 +803,7 @@ def _run_video_prediction_ui(
         pred = predictor.predict(features, confidence_threshold=confidence_threshold)
         st.session_state.last_prediction = pred
         st.session_state.last_recognized_raw = pred.raw_label
-        st.session_state.recognition_status = (
-            f"{source_label} ({detected_frames}/30 frames | L:{left_f}/30, R:{right_f}/30)."
-        )
+        st.session_state.recognition_status = f"{source_label} analyzed."
         if auto_speak and pred.is_confident:
             try:
                 st.session_state.tts_audio_bytes = synthesize_speech_wav(
@@ -859,14 +855,13 @@ def _process_browser_captured_frames(
 
     if frames_with_hands < min_hand_frames:
         st.session_state.recognition_status = (
-            f"No hands detected ({frames_with_hands}/{NUM_FRAMES} frames)."
+            "No hands detected. Please keep your hands inside the frame."
         )
         return preview_bgr
 
     if require_both_hands and (left_frames < 8 or right_frames < 8):
         st.session_state.recognition_status = (
-            f"Keep both hands visible (L: {left_frames}/30, R: {right_frames}/30). "
-            "Sit back so upper torso and both hands fit in frame."
+            "Keep both hands visible inside the frame and try again."
         )
         return preview_bgr
 
@@ -874,9 +869,7 @@ def _process_browser_captured_frames(
     pred = predictor.predict(tensor, confidence_threshold=confidence_threshold)
     st.session_state.last_prediction = pred
     st.session_state.last_recognized_raw = pred.raw_label
-    st.session_state.recognition_status = (
-        f"Browser camera ({frames_with_hands}/30 frames | L:{left_frames}/30, R:{right_frames}/30)."
-    )
+    st.session_state.recognition_status = "Recognized from browser camera."
     if auto_speak and pred.is_confident:
         try:
             st.session_state.tts_audio_bytes = synthesize_speech_wav(pred.display_label)
@@ -892,12 +885,12 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
         st.markdown("---")
         st.caption("Camera & Detection")
         camera_index = st.number_input("Camera Index", min_value=0, max_value=5, value=0, step=1)
-        confidence_threshold = st.slider("Confidence Threshold", min_value=0.20, max_value=0.95, value=0.50, step=0.05)
-        min_hand_frames = st.slider("Min Hand Frames", min_value=3, max_value=25, value=8, step=1)
+        confidence_threshold = st.slider("Confidence Level", min_value=0.20, max_value=0.95, value=0.50, step=0.05)
+        min_hand_frames = st.slider("Hand Visibility", min_value=3, max_value=25, value=8, step=1)
         auto_speak = st.checkbox("Auto-speak output", value=True)
         require_both_hands = st.checkbox("Require both hands in frame", value=True)
-        mirror_input = st.checkbox("Mirror camera before detection", value=False)
-        show_crop_guide = st.checkbox("Show detection region", value=True)
+        mirror_input = st.checkbox("Mirror camera", value=False)
+        show_crop_guide = st.checkbox("Show frame guide", value=True)
 
     is_cloud_linux = sys.platform.startswith("linux")
     ctrl1, ctrl2, ctrl3, ctrl4 = st.columns(4)
@@ -907,12 +900,12 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
             type="primary",
             width="stretch",
             disabled=is_cloud_linux,
-            help="Local OpenCV continuous webcam (use Browser Camera below on Streamlit Cloud)." if is_cloud_linux else None,
+            help="Use the Browser Camera below when running online." if is_cloud_linux else None,
         ):
             st.session_state.webcam_running = True
             st.session_state.frame_buffer.clear()
             st.session_state.hand_mask_buffer.clear()
-            st.session_state.recognition_status = "Collecting 30 frames..."
+            st.session_state.recognition_status = "Watching for sign..."
     with ctrl2:
         if st.button("Stop Webcam", width="stretch", disabled=not st.session_state.webcam_running):
             st.session_state.webcam_running = False
@@ -962,7 +955,7 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
                 sig = digest.hexdigest()
                 if sig != st.session_state.get("last_browser_payload_sig"):
                     st.session_state["last_browser_payload_sig"] = sig
-                    with st.spinner("Extracting 126 MediaPipe features across 30 frames..."):
+                    with st.spinner("Analyzing hand movements..."):
                         preview_bgr = _process_browser_captured_frames(
                             captured_frames,
                             predictor,
@@ -979,7 +972,7 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
             if st.session_state.get("browser_preview_rgb") is not None:
                 st.image(
                     st.session_state["browser_preview_rgb"],
-                    caption="Last Captured Frame with Detected Hand Landmarks",
+                    caption="Captured Sign (Hand Tracking)",
                     width="stretch",
                 )
         with res_col:
@@ -1055,9 +1048,8 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
         st.session_state.webcam_running = False
         if sys.platform.startswith("linux"):
             st.warning(
-                "No camera device is attached to this server (cloud deployments do not have "
-                "direct access to your local webcam via OpenCV). Use **Upload Video** or "
-                "**Sample ISL Clips** below, or run `python -m streamlit run app.py` locally for live webcam."
+                "Direct server webcam is unavailable online. Use the Browser Camera, "
+                "Upload Video, or Sample Clips below."
             )
         else:
             st.error(
@@ -1106,8 +1098,8 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
             has_right = bool(frame_mask[1])
             has_hand_now = has_left or has_right
             overlay_text = (
-                f"Frames: {buf_len}/{NUM_FRAMES} | "
-                f"L:{'OK' if has_left else '-'} R:{'OK' if has_right else '-'}"
+                f"Sign: {buf_len}/{NUM_FRAMES} | "
+                f"Left:{'OK' if has_left else '-'} Right:{'OK' if has_right else '-'}"
             )
             cv2.putText(
                 display_frame,
@@ -1134,17 +1126,14 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
                 right_frames = int(mask_arr[:, 1].sum())
 
                 if frames_with_hands < min_hand_frames:
-                    st.session_state.recognition_status = (
-                        f"No hands detected ({frames_with_hands}/{NUM_FRAMES} frames)."
-                    )
+                    st.session_state.recognition_status = "No hands detected."
                     for _ in range(NUM_FRAMES // 2):
                         if st.session_state.frame_buffer:
                             st.session_state.frame_buffer.popleft()
                             st.session_state.hand_mask_buffer.popleft()
                 elif require_both_hands and (left_frames < 8 or right_frames < 8):
                     st.session_state.recognition_status = (
-                        f"Keep both hands visible (L: {left_frames}/30, R: {right_frames}/30). "
-                        "Sit back so upper torso and both hands fit in frame."
+                        "Keep both hands visible inside the frame."
                     )
                     for _ in range(NUM_FRAMES // 2):
                         if st.session_state.frame_buffer:
@@ -1163,21 +1152,18 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
                     if not pred.is_confident:
                         st.session_state.last_prediction = pred
                         st.session_state.recognition_status = (
-                            f"Low confidence ({pred.confidence_percent:.1f}% | "
-                            f"L:{left_frames}/30, R:{right_frames}/30)."
+                            f"Low confidence ({pred.confidence_percent:.1f}%)."
                         )
                     elif is_duplicate:
                         st.session_state.recognition_status = (
-                            f"Holding '{pred.display_label}' ({pred.confidence_percent:.1f}% | "
-                            f"L:{left_frames}/30, R:{right_frames}/30)."
+                            f"Holding '{pred.display_label}' ({pred.confidence_percent:.1f}%)."
                         )
                     else:
                         st.session_state.last_prediction = pred
                         st.session_state.last_recognized_raw = pred.raw_label
                         st.session_state.last_prediction_time = now
                         st.session_state.recognition_status = (
-                            f"Recognized '{pred.display_label}' ({pred.confidence_percent:.1f}% | "
-                            f"L:{left_frames}/30, R:{right_frames}/30)."
+                            f"Recognized '{pred.display_label}' ({pred.confidence_percent:.1f}%)."
                         )
                         if auto_speak:
                             try:
@@ -1325,11 +1311,10 @@ def page_about(predictor: SignPredictor) -> None:
         st.markdown(
             """
             <div class='clean-card'>
-                <div class='clean-card-label'>Model Architecture</div>
-                <h3>Original Temporal CNN</h3>
+                <div class='clean-card-label'>Purpose</div>
+                <h3>Two-Way Sign Communication</h3>
                 <p style='margin-top:0.5rem; font-size:0.88rem; color:#475569;'>
-                    Input: (None, 30, 126) — 30 frames with Left and Right 21-point XYZ landmarks.<br/>
-                    Layers: Conv1D(64) → MaxPooling1D → Dropout(0.3) → Conv1D(128) → GlobalAveragePooling1D → Dense(64) → Dense(9)
+                    Helps bridge everyday conversations between Indian Sign Language users and non-signers through sign recognition and sign video playback.
                 </p>
             </div>
             """,
@@ -1340,32 +1325,27 @@ def page_about(predictor: SignPredictor) -> None:
         st.markdown(
             """
             <div class='clean-card'>
-                <div class='clean-card-label'>Technology Stack</div>
-                <h3>Core Components</h3>
+                <div class='clean-card-label'>Capabilities</div>
+                <h3>Included Features</h3>
                 <p style='margin-top:0.5rem; font-size:0.88rem; color:#475569;'>
-                    TensorFlow / Keras, OpenCV, MediaPipe HandLandmarker, Streamlit, pyttsx3, and SpeechRecognition.
+                    Sign to Speech via camera or video, Text to Sign playback, and Voice to Sign with editable transcripts.
                 </p>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-    comp_csv = OUTPUTS_DIR / "verified_four_model_comparison.csv"
-    if comp_csv.is_file():
-        st.markdown("<div class='section-heading'>Model Comparison (29-Sample Held-Out Test Set)</div>", unsafe_allow_html=True)
-        st.dataframe(pd.read_csv(comp_csv), width="stretch", hide_index=True)
-
-    st.markdown("<div class='section-heading'>Supported Vocabulary</div>", unsafe_allow_html=True)
+    st.markdown("<div class='section-heading'>Supported Signs</div>", unsafe_allow_html=True)
     _render_vocab_chips(predictor.supported_display_labels)
 
     st.markdown("<div style='height:0.8rem;'></div>", unsafe_allow_html=True)
     with st.container(border=True):
-        st.markdown("**Limitations**")
+        st.markdown("**Notes**")
         st.markdown(
-            "- Initial release supports 9 adjective classes only.\n"
-            "- Selected 126-feature CNN achieved 65.52% accuracy on the 29-sample test set.\n"
-            "- Text/Voice-to-Sign displays individual verified signs sequentially rather than full ISL grammar.\n"
-            "- Speech recognition uses Google Web Speech API (manual text input is always available offline)."
+            "- This initial release supports 9 common Indian Sign Language words.\n"
+            "- Keep both hands clearly inside the camera frame for best sign recognition.\n"
+            "- Text and Voice to Sign play matching sign clips sequentially word by word.\n"
+            "- Manual typing is always available if voice recording cannot be used."
         )
 
 
