@@ -5,10 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import subprocess
-import sys
 import tempfile
-import time
-from collections import deque
 from pathlib import Path
 from typing import List, Optional
 
@@ -16,9 +13,8 @@ import cv2
 import numpy as np
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 
-from src import DATASET_DIR, OUTPUTS_DIR, SIGN_VIDEOS_DIR
+from src import DATASET_DIR, SIGN_VIDEOS_DIR
 from src.data_preprocessing import (
     NUM_FRAMES,
     build_sequence_tensor,
@@ -33,7 +29,6 @@ from src.speech_to_text import (
     transcribe_audio_bytes,
 )
 from src.text_to_sign import (
-    add_sign_mapping,
     load_sign_vocabulary,
     translate_text_to_signs,
 )
@@ -526,14 +521,9 @@ def _is_mock_runtime() -> bool:
 def _init_session_state() -> None:
     defaults = {
         "nav_page": "Home",
-        "webcam_running": False,
-        "frame_buffer": deque(maxlen=NUM_FRAMES),
-        "hand_mask_buffer": deque(maxlen=NUM_FRAMES),
         "last_prediction": None,
         "last_recognized_raw": None,
-        "last_prediction_time": 0.0,
         "tts_audio_bytes": None,
-        "audio_play_seq": 0,
         "browser_preview_rgb": None,
         "last_browser_payload_sig": None,
         "recognition_status": "Ready.",
@@ -542,21 +532,6 @@ def _init_session_state() -> None:
     for key, value in defaults.items():
         if key not in st.session_state:
             st.session_state[key] = value
-
-
-def _render_live_audio_player(placeholder, wav_bytes: bytes) -> None:
-    """Render an autoplay WAV player inside a live loop without duplicate IDs."""
-    st.session_state.audio_play_seq += 1
-    seq = st.session_state.audio_play_seq
-    b64 = base64.b64encode(wav_bytes).decode("ascii")
-    html_body = (
-        f"<div data-play-seq='{seq}' style='margin:0;padding:0;'>"
-        f"<audio controls autoplay style='width:100%;height:42px;'>"
-        f"<source src='data:audio/wav;base64,{b64}' type='audio/wav'>"
-        f"</audio></div>"
-    )
-    with placeholder:
-        components.html(html_body, height=54)
 
 
 def _stitch_videos_to_mp4(video_paths: List[Path]) -> Optional[bytes]:
@@ -667,26 +642,14 @@ def _render_prediction_panel(
     st.progress(min(max(prediction.confidence, 0.0), 1.0))
 
     if show_controls:
-        col_speak, col_clear = st.columns(2)
-        with col_speak:
-            if st.button("Speak Word", key="manual_speak_btn", width="stretch"):
-                try:
-                    st.session_state.tts_audio_bytes = synthesize_speech_wav(
-                        prediction.display_label
-                    )
-                    auto_play_audio = True
-                except Exception as exc:
-                    st.error(f"Text-to-speech failed: {exc}")
-
-        with col_clear:
-            if st.button("Clear", key="clear_pred_panel_btn", width="stretch"):
-                st.session_state.last_prediction = None
-                st.session_state.last_recognized_raw = None
-                st.session_state.tts_audio_bytes = None
-                st.session_state.frame_buffer.clear()
-                st.session_state.hand_mask_buffer.clear()
-                st.session_state.recognition_status = "Ready."
-                st.rerun()
+        if st.button("Speak Word", key="manual_speak_btn", width="stretch"):
+            try:
+                st.session_state.tts_audio_bytes = synthesize_speech_wav(
+                    prediction.display_label
+                )
+                auto_play_audio = True
+            except Exception as exc:
+                st.error(f"Text-to-speech failed: {exc}")
 
     if render_audio and st.session_state.tts_audio_bytes:
         st.audio(
@@ -928,7 +891,6 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
     with st.sidebar:
         st.markdown("---")
         st.caption("Camera & Detection")
-        camera_index = st.number_input("Camera Index", min_value=0, max_value=5, value=0, step=1)
         confidence_threshold = st.slider("Confidence Level", min_value=0.20, max_value=0.95, value=0.40, step=0.05)
         min_hand_frames = st.slider("Hand Visibility", min_value=3, max_value=25, value=5, step=1)
         auto_speak = st.checkbox("Auto-speak output", value=True)
@@ -936,305 +898,106 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
         mirror_input = st.checkbox("Mirror camera", value=False)
         show_crop_guide = st.checkbox("Show frame guide", value=True)
 
-    is_cloud_linux = sys.platform.startswith("linux")
-    ctrl1, ctrl2, ctrl3, ctrl4 = st.columns(4)
-    with ctrl1:
-        if st.button(
-            "Start Webcam",
-            type="primary",
-            width="stretch",
-            disabled=is_cloud_linux,
-            help="Use the Browser Camera below when running online." if is_cloud_linux else None,
-        ):
-            st.session_state.webcam_running = True
-            st.session_state.frame_buffer.clear()
-            st.session_state.hand_mask_buffer.clear()
-            st.session_state.recognition_status = "Watching for sign..."
-    with ctrl2:
-        if st.button("Stop Webcam", width="stretch", disabled=not st.session_state.webcam_running):
-            st.session_state.webcam_running = False
-            st.session_state.recognition_status = "Stopped."
-    with ctrl3:
-        if st.button("Retry", width="stretch"):
-            st.session_state.frame_buffer.clear()
-            st.session_state.hand_mask_buffer.clear()
-            st.session_state.last_recognized_raw = None
-            st.session_state.recognition_status = "Sequence reset."
-    with ctrl4:
-        if st.button("Clear", width="stretch"):
-            st.session_state.last_prediction = None
-            st.session_state.last_recognized_raw = None
-            st.session_state.tts_audio_bytes = None
-            st.session_state.browser_preview_rgb = None
-            st.session_state.frame_buffer.clear()
-            st.session_state.hand_mask_buffer.clear()
-            st.session_state.recognition_status = "Ready."
-
     cam_col, res_col = st.columns([1.45, 1.0], gap="large")
     with cam_col:
         st.markdown("<div class='section-heading'>Camera Feed</div>", unsafe_allow_html=True)
-        frame_placeholder = st.empty()
-        progress_placeholder = st.empty()
+        cam_res = None
+        if not _is_mock_runtime():
+            cam_res = _browser_cam_component(
+                key="signbridge_bcam",
+                data={"mirror": mirror_input, "show_guide": show_crop_guide},
+                on_frames_change=lambda: None,
+            )
+        captured_frames = getattr(cam_res, "frames", None)
+        browser_audio_autoplay = False
+        if captured_frames:
+            digest = hashlib.sha256()
+            digest.update(str(len(captured_frames)).encode("utf-8"))
+            digest.update(str(captured_frames[0]).encode("utf-8"))
+            digest.update(str(captured_frames[-1]).encode("utf-8"))
+            sig = digest.hexdigest()
+            if sig != st.session_state.get("last_browser_payload_sig"):
+                st.session_state["last_browser_payload_sig"] = sig
+                with st.spinner("Analyzing hand movements..."):
+                    preview_bgr = _process_browser_captured_frames(
+                        captured_frames,
+                        predictor,
+                        detector,
+                        confidence_threshold,
+                        min_hand_frames,
+                        require_both_hands,
+                        auto_speak,
+                    )
+                if preview_bgr is not None:
+                    st.session_state["browser_preview_rgb"] = cv2.cvtColor(preview_bgr, cv2.COLOR_BGR2RGB)
+                browser_audio_autoplay = bool(auto_speak and st.session_state.get("tts_audio_bytes"))
+
+        if st.session_state.get("browser_preview_rgb") is not None:
+            st.image(
+                st.session_state["browser_preview_rgb"],
+                caption="Captured Sign (Hand Tracking)",
+                width="stretch",
+            )
 
     with res_col:
         st.markdown("<div class='section-heading'>Recognized Output</div>", unsafe_allow_html=True)
-        result_placeholder = st.empty()
-        audio_placeholder = st.empty()
-
-    if not st.session_state.webcam_running:
-        with cam_col:
-            cam_res = None
-            if not _is_mock_runtime():
-                cam_res = _browser_cam_component(
-                    key="signbridge_bcam",
-                    data={"mirror": mirror_input, "show_guide": show_crop_guide},
-                    on_frames_change=lambda: None,
-                )
-            captured_frames = getattr(cam_res, "frames", None)
-            browser_audio_autoplay = False
-            if captured_frames:
-                digest = hashlib.sha256()
-                digest.update(str(len(captured_frames)).encode("utf-8"))
-                digest.update(str(captured_frames[0]).encode("utf-8"))
-                digest.update(str(captured_frames[-1]).encode("utf-8"))
-                sig = digest.hexdigest()
-                if sig != st.session_state.get("last_browser_payload_sig"):
-                    st.session_state["last_browser_payload_sig"] = sig
-                    with st.spinner("Analyzing hand movements..."):
-                        preview_bgr = _process_browser_captured_frames(
-                            captured_frames,
-                            predictor,
-                            detector,
-                            confidence_threshold,
-                            min_hand_frames,
-                            require_both_hands,
-                            auto_speak,
-                        )
-                    if preview_bgr is not None:
-                        st.session_state["browser_preview_rgb"] = cv2.cvtColor(preview_bgr, cv2.COLOR_BGR2RGB)
-                    browser_audio_autoplay = bool(auto_speak and st.session_state.get("tts_audio_bytes"))
-
-            if st.session_state.get("browser_preview_rgb") is not None:
-                st.image(
-                    st.session_state["browser_preview_rgb"],
-                    caption="Captured Sign (Hand Tracking)",
-                    width="stretch",
-                )
-        with res_col:
-            with result_placeholder.container():
-                _render_prediction_panel(
-                    st.session_state.last_prediction,
-                    st.session_state.recognition_status,
-                    auto_play_audio=browser_audio_autoplay,
-                    show_controls=True,
-                    render_audio=True,
-                )
-
-        with st.expander("Test with Uploaded or Sample ISL Video", expanded=False):
-            up_tab, sample_tab = st.tabs(["Upload Video", "Sample ISL Clips"])
-            with up_tab:
-                uploaded_vid = st.file_uploader(
-                    "Upload an ISL sign video",
-                    type=["mp4", "mov", "avi"],
-                    key="s2s_upload_vid",
-                )
-                if uploaded_vid is not None and st.button(
-                    "Run Uploaded Video", key="run_uploaded_video_btn", type="primary"
-                ):
-                    suffix = Path(uploaded_vid.name).suffix or ".mp4"
-                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp_vid:
-                        tmp_vid.write(uploaded_vid.read())
-                        tmp_vid_path = Path(tmp_vid.name)
-                    try:
-                        _run_video_prediction_ui(
-                            tmp_vid_path,
-                            "Uploaded video",
-                            predictor,
-                            detector,
-                            confidence_threshold,
-                            auto_speak,
-                        )
-                    finally:
-                        tmp_vid_path.unlink(missing_ok=True)
-
-            with sample_tab:
-                raw_videos = sorted((DATASET_DIR / "raw" / "videos").rglob("*.MOV"))
-                if raw_videos:
-                    raw_root = DATASET_DIR / "raw" / "videos"
-                    choices = {str(p.relative_to(raw_root)): p for p in raw_videos}
-                else:
-                    sample_mp4s = sorted(SIGN_VIDEOS_DIR.glob("*.mp4"))
-                    choices = {p.name: p for p in sample_mp4s}
-
-                if choices:
-                    selected_key = st.selectbox("Select video", list(choices.keys()))
-                    if st.button("Run Prediction", key="run_sample_video_btn", type="primary"):
-                        _run_video_prediction_ui(
-                            choices[selected_key],
-                            "Tested video",
-                            predictor,
-                            detector,
-                            confidence_threshold,
-                            auto_speak,
-                        )
-                else:
-                    st.caption("No sample ISL videos found.")
-        return
-
-    cap = (
-        cv2.VideoCapture(int(camera_index), cv2.CAP_DSHOW)
-        if sys.platform.startswith("win")
-        else cv2.VideoCapture(int(camera_index))
-    )
-    if not cap.isOpened() and sys.platform.startswith("win"):
-        cap = cv2.VideoCapture(int(camera_index))
-
-    if not cap.isOpened():
-        st.session_state.webcam_running = False
-        if sys.platform.startswith("linux"):
-            st.warning(
-                "Direct server webcam is unavailable online. Use the Browser Camera, "
-                "Upload Video, or Sample Clips below."
-            )
-        else:
-            st.error(
-                f"Unable to access webcam at index {camera_index}. "
-                "Verify camera permissions in Windows Settings."
-            )
-        return
-
-    # Request 16:9 HD framing matching the 1920x1080 INCLUDE training aspect ratio
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-
-    with result_placeholder.container():
         _render_prediction_panel(
             st.session_state.last_prediction,
             st.session_state.recognition_status,
-            auto_play_audio=False,
-            show_controls=False,
-            render_audio=False,
+            auto_play_audio=browser_audio_autoplay,
+            show_controls=True,
+            render_audio=True,
         )
 
-    try:
-        while st.session_state.webcam_running:
-            ok, frame = cap.read()
-            if not ok or frame is None:
-                st.session_state.recognition_status = "Failed to read frame from webcam."
-                break
-
-            # Run MediaPipe on unflipped frame by default to preserve training Left/Right handedness
-            proc_frame = cv2.flip(frame, 1) if mirror_input else frame
-            frame_features, frame_mask, _ = extract_frame_features(proc_frame, detector)
-
-            st.session_state.frame_buffer.append(frame_features)
-            st.session_state.hand_mask_buffer.append(frame_mask)
-
-            annotated = draw_landmarks_from_features(
-                proc_frame,
-                frame_features,
-                draw_crop_guide=show_crop_guide,
+    with st.expander("Test with Uploaded or Sample ISL Video", expanded=False):
+        up_tab, sample_tab = st.tabs(["Upload Video", "Sample ISL Clips"])
+        with up_tab:
+            uploaded_vid = st.file_uploader(
+                "Upload an ISL sign video",
+                type=["mp4", "mov", "avi"],
+                key="s2s_upload_vid",
             )
-            display_frame = annotated if mirror_input else cv2.flip(annotated, 1)
-
-            buf_len = len(st.session_state.frame_buffer)
-            has_left = bool(frame_mask[0])
-            has_right = bool(frame_mask[1])
-            has_hand_now = has_left or has_right
-            overlay_text = (
-                f"Sign: {buf_len}/{NUM_FRAMES} | "
-                f"Left:{'OK' if has_left else '-'} Right:{'OK' if has_right else '-'}"
-            )
-            cv2.putText(
-                display_frame,
-                overlay_text,
-                (16, 34),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.7,
-                (16, 200, 140) if (has_left and has_right) else ((0, 190, 255) if has_hand_now else (0, 110, 255)),
-                2,
-            )
-
-            frame_placeholder.image(
-                cv2.cvtColor(display_frame, cv2.COLOR_BGR2RGB),
-                channels="RGB",
-                width="stretch",
-            )
-            progress_placeholder.progress(buf_len / NUM_FRAMES)
-
-            trigger_audio = False
-            if buf_len == NUM_FRAMES:
-                mask_arr = np.asarray(st.session_state.hand_mask_buffer, dtype=np.uint8)
-                frames_with_hands = int(mask_arr.any(axis=1).sum())
-                left_frames = int(mask_arr[:, 0].sum())
-                right_frames = int(mask_arr[:, 1].sum())
-
-                if frames_with_hands < min_hand_frames:
-                    st.session_state.recognition_status = "No hands detected."
-                    for _ in range(NUM_FRAMES // 2):
-                        if st.session_state.frame_buffer:
-                            st.session_state.frame_buffer.popleft()
-                            st.session_state.hand_mask_buffer.popleft()
-                elif require_both_hands and (left_frames < 4 or right_frames < 4):
-                    st.session_state.recognition_status = (
-                        "Keep both hands visible inside the frame."
+            if uploaded_vid is not None and st.button(
+                "Run Uploaded Video", key="run_uploaded_video_btn", type="primary"
+            ):
+                suffix = Path(uploaded_vid.name).suffix or ".mp4"
+                with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp_vid:
+                    tmp_vid.write(uploaded_vid.read())
+                    tmp_vid_path = Path(tmp_vid.name)
+                try:
+                    _run_video_prediction_ui(
+                        tmp_vid_path,
+                        "Uploaded video",
+                        predictor,
+                        detector,
+                        confidence_threshold,
+                        auto_speak,
                     )
-                    for _ in range(NUM_FRAMES // 2):
-                        if st.session_state.frame_buffer:
-                            st.session_state.frame_buffer.popleft()
-                            st.session_state.hand_mask_buffer.popleft()
-                else:
-                    tensor = build_sequence_tensor(list(st.session_state.frame_buffer))
-                    pred = predictor.predict(tensor, confidence_threshold=confidence_threshold)
+                finally:
+                    tmp_vid_path.unlink(missing_ok=True)
 
-                    now = time.time()
-                    is_duplicate = (
-                        pred.raw_label == st.session_state.last_recognized_raw
-                        and (now - st.session_state.last_prediction_time) < 4.0
+        with sample_tab:
+            raw_videos = sorted((DATASET_DIR / "raw" / "videos").rglob("*.MOV"))
+            if raw_videos:
+                raw_root = DATASET_DIR / "raw" / "videos"
+                choices = {str(p.relative_to(raw_root)): p for p in raw_videos}
+            else:
+                sample_mp4s = sorted(SIGN_VIDEOS_DIR.glob("*.mp4"))
+                choices = {p.name: p for p in sample_mp4s}
+
+            if choices:
+                selected_key = st.selectbox("Select video", list(choices.keys()))
+                if st.button("Run Prediction", key="run_sample_video_btn", type="primary"):
+                    _run_video_prediction_ui(
+                        choices[selected_key],
+                        "Tested video",
+                        predictor,
+                        detector,
+                        confidence_threshold,
+                        auto_speak,
                     )
-
-                    if not pred.is_confident:
-                        st.session_state.last_prediction = pred
-                        st.session_state.recognition_status = (
-                            f"Low confidence ({pred.confidence_percent:.1f}%)."
-                        )
-                    elif is_duplicate:
-                        st.session_state.recognition_status = (
-                            f"Holding '{pred.display_label}' ({pred.confidence_percent:.1f}%)."
-                        )
-                    else:
-                        st.session_state.last_prediction = pred
-                        st.session_state.last_recognized_raw = pred.raw_label
-                        st.session_state.last_prediction_time = now
-                        st.session_state.recognition_status = (
-                            f"Recognized '{pred.display_label}' ({pred.confidence_percent:.1f}%)."
-                        )
-                        if auto_speak:
-                            try:
-                                st.session_state.tts_audio_bytes = synthesize_speech_wav(
-                                    pred.display_label
-                                )
-                                trigger_audio = True
-                            except Exception:
-                                pass
-
-                    st.session_state.frame_buffer.clear()
-                    st.session_state.hand_mask_buffer.clear()
-
-                with result_placeholder.container():
-                    _render_prediction_panel(
-                        st.session_state.last_prediction,
-                        st.session_state.recognition_status,
-                        auto_play_audio=False,
-                        show_controls=False,
-                        render_audio=False,
-                    )
-
-            if trigger_audio and st.session_state.tts_audio_bytes:
-                _render_live_audio_player(audio_placeholder, st.session_state.tts_audio_bytes)
-    finally:
-        cap.release()
+            else:
+                st.caption("No sample ISL videos found.")
 
 
 def page_text_to_sign() -> None:
@@ -1266,86 +1029,43 @@ def page_text_to_sign() -> None:
 
     _render_sign_sequence_output(user_text)
 
-    with st.expander("Add Verified ISL Sign Video"):
-        c1, c2 = st.columns(2)
-        with c1:
-            new_word = st.text_input("Sign word or phrase", key="new_sign_word")
-            new_aliases = st.text_input("Aliases (comma-separated)", key="new_sign_aliases")
-        with c2:
-            new_source = st.text_input(
-                "Source",
-                value="User-verified ISL recording",
-                key="new_sign_source",
-            )
-            uploaded_video = st.file_uploader("Upload .mp4 video", type=["mp4"], key="new_sign_file")
-
-        if st.button("Save Sign", key="save_new_sign_btn", type="primary"):
-            if not new_word.strip() or uploaded_video is None:
-                st.error("Provide both a sign word and an .mp4 video file.")
-            else:
-                SIGN_VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
-                safe_name = new_word.strip().lower().replace(" ", "_") + ".mp4"
-                (SIGN_VIDEOS_DIR / safe_name).write_bytes(uploaded_video.read())
-                aliases_list = [a.strip() for a in new_aliases.split(",") if a.strip()]
-                add_sign_mapping(
-                    canonical_sign=new_word.strip(),
-                    video_filename=safe_name,
-                    aliases=aliases_list,
-                    source=new_source.strip() or "User-verified ISL recording",
-                )
-                st.success(f"Added sign '{new_word.strip()}'.")
-                st.rerun()
-
 
 def page_voice_to_sign() -> None:
     _render_page_header("Voice to Sign")
 
-    c_audio, c_edit = st.columns([1.05, 1.0], gap="large")
+    with st.container(border=True):
+        tab_browser, tab_mic = st.tabs(["Browser Microphone", "Laptop Microphone"])
 
-    with c_audio:
-        with st.container(border=True):
-            tab_browser, tab_mic = st.tabs(["Browser Microphone", "Laptop Microphone"])
-
-            with tab_browser:
-                audio_input = st.audio_input("Record speech")
-                if audio_input is not None:
-                    if st.button("Transcribe Audio", type="primary", key="transcribe_browser_btn", width="stretch"):
-                        with st.spinner("Transcribing..."):
-                            res = transcribe_audio_bytes(audio_input.getvalue())
-                        if res.success:
-                            st.session_state.voice_transcript = res.text
-                            st.success(f"Transcribed: {res.text}")
-                        else:
-                            st.warning(res.error_message or "Transcription failed.")
-
-            with tab_mic:
-                mics = list_input_microphones()
-                st.caption(
-                    f"{len(mics)} input device(s) available."
-                    if mics
-                    else "No input microphones detected."
-                )
-                duration = st.slider("Duration (seconds)", min_value=2, max_value=8, value=4)
-                if st.button("Record Speech", key="record_sys_mic_btn", width="stretch"):
-                    with st.spinner(f"Listening for {duration} seconds..."):
-                        res = record_and_transcribe_microphone(duration_seconds=float(duration))
+        with tab_browser:
+            audio_input = st.audio_input("Record speech")
+            if audio_input is not None:
+                if st.button("Transcribe Audio", type="primary", key="transcribe_browser_btn", width="stretch"):
+                    with st.spinner("Transcribing..."):
+                        res = transcribe_audio_bytes(audio_input.getvalue())
                     if res.success:
                         st.session_state.voice_transcript = res.text
-                        st.success(f"Transcribed: {res.text}")
+                        st.success(f"Detected speech: {res.text}")
                     else:
-                        st.warning(res.error_message or "Microphone transcription failed.")
+                        st.warning(res.error_message or "Speech recognition failed.")
 
-    with c_edit:
-        with st.container(border=True):
-            edited_text = st.text_area(
-                "Transcript (editable)",
-                value=st.session_state.voice_transcript,
-                height=160,
-                placeholder="Transcribed text appears here, or type manually...",
+        with tab_mic:
+            mics = list_input_microphones()
+            st.caption(
+                f"{len(mics)} input device(s) available."
+                if mics
+                else "No input microphones detected."
             )
-            st.session_state.voice_transcript = edited_text
+            duration = st.slider("Duration (seconds)", min_value=2, max_value=8, value=4)
+            if st.button("Record Speech", key="record_sys_mic_btn", width="stretch"):
+                with st.spinner(f"Listening for {duration} seconds..."):
+                    res = record_and_transcribe_microphone(duration_seconds=float(duration))
+                if res.success:
+                    st.session_state.voice_transcript = res.text
+                    st.success(f"Detected speech: {res.text}")
+                else:
+                    st.warning(res.error_message or "Microphone recognition failed.")
 
-    _render_sign_sequence_output(edited_text)
+    _render_sign_sequence_output(st.session_state.voice_transcript)
 
 
 def page_about(predictor: SignPredictor) -> None:
@@ -1373,7 +1093,7 @@ def page_about(predictor: SignPredictor) -> None:
                 <div class='clean-card-label'>Capabilities</div>
                 <h3>Included Features</h3>
                 <p style='margin-top:0.5rem; font-size:0.88rem; color:#475569;'>
-                    Sign to Speech via camera or video, Text to Sign playback, and Voice to Sign with editable transcripts.
+                    Sign to Speech via camera or video, Text to Sign playback, and Voice to Sign playback.
                 </p>
             </div>
             """,
@@ -1424,8 +1144,6 @@ def main() -> None:
             ):
                 if not is_active:
                     st.session_state.nav_page = page_name
-                    if page_name != "Sign to Speech":
-                        st.session_state.webcam_running = False
                     st.rerun()
 
     if st.session_state.nav_page == "Home":
