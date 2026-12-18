@@ -391,16 +391,23 @@ export default function(component) {
   const statusEl = parentElement.querySelector('#bcam-status');
   const guideEl = parentElement.querySelector('#bcam-guide');
 
-  if (guideEl && data && data.show_guide === false) {
-    guideEl.style.display = 'none';
+  if (guideEl) {
+    guideEl.style.display = (data && data.show_guide === false) ? 'none' : 'block';
   }
 
-  let stream = null;
+  let stream = video.srcObject || null;
   let capturing = false;
   const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 360;
+  canvas.width = 720;
+  canvas.height = 405;
   const ctx = canvas.getContext('2d');
+
+  if (stream) {
+    toggleBtn.textContent = 'Disable Camera';
+    captureBtn.disabled = false;
+    badge.textContent = 'Camera Ready';
+    statusEl.textContent = 'Camera active. Sit back so both hands fit inside the guide box, then click Capture.';
+  }
 
   async function startCamera() {
     try {
@@ -421,8 +428,9 @@ export default function(component) {
   }
 
   function stopCamera() {
-    if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
+    const active = stream || video.srcObject;
+    if (active) {
+      active.getTracks().forEach((t) => t.stop());
       stream = null;
     }
     video.srcObject = null;
@@ -433,7 +441,7 @@ export default function(component) {
   }
 
   toggleBtn.onclick = () => {
-    if (stream) {
+    if (stream || video.srcObject) {
       stopCamera();
     } else {
       startCamera();
@@ -441,10 +449,26 @@ export default function(component) {
   };
 
   captureBtn.onclick = async () => {
-    if (!stream || capturing) return;
+    const active = stream || video.srcObject;
+    if (!active || capturing) return;
+    stream = active;
     capturing = true;
     captureBtn.disabled = true;
     const mirror = Boolean(data && data.mirror);
+
+    // Match native webcam aspect ratio up to 720px wide (fast upload, clear hands)
+    const vw = video.videoWidth || 720;
+    const vh = video.videoHeight || 405;
+    const scale = Math.min(1, 720 / vw);
+    canvas.width = Math.round(vw * scale);
+    canvas.height = Math.round(vh * scale);
+
+    for (let s = 2; s >= 1; s--) {
+      badge.textContent = `Get Ready (${s})`;
+      statusEl.textContent = `Move both hands into view... starting in ${s}s`;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+
     const totalFrames = 30;
     const frames = [];
 
@@ -456,7 +480,7 @@ export default function(component) {
       }
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       ctx.restore();
-      frames.push(canvas.toDataURL('image/jpeg', 0.75));
+      frames.push(canvas.toDataURL('image/jpeg', 0.80));
       badge.textContent = `Capturing ${i + 1}/${totalFrames}`;
       statusEl.textContent = `Recording sign (${i + 1}/${totalFrames})...`;
       await new Promise((r) => setTimeout(r, 65));
@@ -471,7 +495,11 @@ export default function(component) {
   };
 
   return () => {
-    stopCamera();
+    // Only stop webcam when the host element actually unmounts from the page
+    const hostNode = parentElement && (parentElement.host || parentElement);
+    if (!hostNode || !hostNode.isConnected) {
+      stopCamera();
+    }
   };
 }
 """
@@ -603,11 +631,18 @@ def _render_prediction_panel(
     )
 
     if prediction is None:
+        lower_status = status_text.lower()
+        if "both hands" in lower_status:
+            empty_title = "Both Hands Needed"
+        elif "no hands" in lower_status:
+            empty_title = "No Hands Visible"
+        else:
+            empty_title = "Ready to Recognize"
         st.markdown(
-            """
+            f"""
             <div class='clean-card'>
                 <div class='clean-card-label'>Output</div>
-                <h3>No Sign Detected</h3>
+                <h3>{empty_title}</h3>
             </div>
             """,
             unsafe_allow_html=True,
@@ -830,7 +865,8 @@ def _process_browser_captured_frames(
     feats: List[np.ndarray] = []
     masks: List[np.ndarray] = []
     preview_bgr: Optional[np.ndarray] = None
-    mid_idx = len(encoded_frames) // 2
+    best_hand_score = -1
+    mid_idx = len(encoded_frames[:NUM_FRAMES]) // 2
 
     for idx, data_url in enumerate(encoded_frames[:NUM_FRAMES]):
         b64_part = data_url.split(",", 1)[-1] if "," in data_url else data_url
@@ -845,7 +881,9 @@ def _process_browser_captured_frames(
         f_vec, h_mask, _ = extract_frame_features(frame, detector)
         feats.append(f_vec)
         masks.append(h_mask)
-        if idx == mid_idx:
+        score = int(h_mask.sum()) * 100 - abs(idx - mid_idx)
+        if score > best_hand_score:
+            best_hand_score = score
             preview_bgr = cv2.flip(draw_landmarks_from_features(frame, f_vec, draw_crop_guide=True), 1)
 
     mask_arr = np.asarray(masks, dtype=np.uint8)
@@ -854,14 +892,20 @@ def _process_browser_captured_frames(
     right_frames = int(mask_arr[:, 1].sum())
 
     if frames_with_hands < min_hand_frames:
+        st.session_state.last_prediction = None
+        st.session_state.tts_audio_bytes = None
         st.session_state.recognition_status = (
-            "No hands detected. Please keep your hands inside the frame."
+            f"No hands detected ({frames_with_hands}/{NUM_FRAMES} active frames). "
+            "Move into brighter light and keep your hands inside the box."
         )
         return preview_bgr
 
-    if require_both_hands and (left_frames < 8 or right_frames < 8):
+    if require_both_hands and (left_frames < 4 or right_frames < 4):
+        st.session_state.last_prediction = None
+        st.session_state.tts_audio_bytes = None
         st.session_state.recognition_status = (
-            "Keep both hands visible inside the frame and try again."
+            f"Both hands needed (detected left in {left_frames}/30, right in {right_frames}/30 frames). "
+            "Step back so both hands fit in view, or uncheck 'Require both hands in frame'."
         )
         return preview_bgr
 
@@ -885,8 +929,8 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
         st.markdown("---")
         st.caption("Camera & Detection")
         camera_index = st.number_input("Camera Index", min_value=0, max_value=5, value=0, step=1)
-        confidence_threshold = st.slider("Confidence Level", min_value=0.20, max_value=0.95, value=0.50, step=0.05)
-        min_hand_frames = st.slider("Hand Visibility", min_value=3, max_value=25, value=8, step=1)
+        confidence_threshold = st.slider("Confidence Level", min_value=0.20, max_value=0.95, value=0.40, step=0.05)
+        min_hand_frames = st.slider("Hand Visibility", min_value=3, max_value=25, value=5, step=1)
         auto_speak = st.checkbox("Auto-speak output", value=True)
         require_both_hands = st.checkbox("Require both hands in frame", value=True)
         mirror_input = st.checkbox("Mirror camera", value=False)
@@ -947,6 +991,7 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
                     on_frames_change=lambda: None,
                 )
             captured_frames = getattr(cam_res, "frames", None)
+            browser_audio_autoplay = False
             if captured_frames:
                 digest = hashlib.sha256()
                 digest.update(str(len(captured_frames)).encode("utf-8"))
@@ -967,7 +1012,7 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
                         )
                     if preview_bgr is not None:
                         st.session_state["browser_preview_rgb"] = cv2.cvtColor(preview_bgr, cv2.COLOR_BGR2RGB)
-                    st.rerun()
+                    browser_audio_autoplay = bool(auto_speak and st.session_state.get("tts_audio_bytes"))
 
             if st.session_state.get("browser_preview_rgb") is not None:
                 st.image(
@@ -980,7 +1025,7 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
                 _render_prediction_panel(
                     st.session_state.last_prediction,
                     st.session_state.recognition_status,
-                    auto_play_audio=False,
+                    auto_play_audio=browser_audio_autoplay,
                     show_controls=True,
                     render_audio=True,
                 )
@@ -1131,7 +1176,7 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
                         if st.session_state.frame_buffer:
                             st.session_state.frame_buffer.popleft()
                             st.session_state.hand_mask_buffer.popleft()
-                elif require_both_hands and (left_frames < 8 or right_frames < 8):
+                elif require_both_hands and (left_frames < 4 or right_frames < 4):
                     st.session_state.recognition_status = (
                         "Keep both hands visible inside the frame."
                     )
