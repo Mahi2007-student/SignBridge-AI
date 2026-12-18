@@ -1055,10 +1055,9 @@ def page_text_to_sign() -> None:
 def page_voice_to_sign() -> None:
     _render_page_header("Voice to Sign")
 
+    mics = list_input_microphones()
     with st.container(border=True):
-        tab_browser, tab_mic = st.tabs(["Browser Microphone", "Laptop Microphone"])
-
-        with tab_browser:
+        def _render_browser_mic() -> None:
             audio_input = st.audio_input("Record speech")
             if audio_input is not None:
                 if st.button("Transcribe Audio", type="primary", key="transcribe_browser_btn", width="stretch"):
@@ -1070,22 +1069,23 @@ def page_voice_to_sign() -> None:
                     else:
                         st.warning(res.error_message or "Speech recognition failed.")
 
-        with tab_mic:
-            mics = list_input_microphones()
-            st.caption(
-                f"{len(mics)} input device(s) available."
-                if mics
-                else "No input microphones detected."
-            )
-            duration = st.slider("Duration (seconds)", min_value=2, max_value=8, value=4)
-            if st.button("Record Speech", key="record_sys_mic_btn", width="stretch"):
-                with st.spinner(f"Listening for {duration} seconds..."):
-                    res = record_and_transcribe_microphone(duration_seconds=float(duration))
-                if res.success:
-                    st.session_state.voice_transcript = res.text
-                    st.success(f"Detected speech: {res.text}")
-                else:
-                    st.warning(res.error_message or "Microphone recognition failed.")
+        if mics:
+            tab_browser, tab_mic = st.tabs(["Browser Microphone", "Device Microphone"])
+            with tab_browser:
+                _render_browser_mic()
+            with tab_mic:
+                st.caption(f"{len(mics)} input device(s) available.")
+                duration = st.slider("Duration (seconds)", min_value=2, max_value=8, value=4)
+                if st.button("Record Speech", key="record_sys_mic_btn", width="stretch"):
+                    with st.spinner(f"Listening for {duration} seconds..."):
+                        res = record_and_transcribe_microphone(duration_seconds=float(duration))
+                    if res.success:
+                        st.session_state.voice_transcript = res.text
+                        st.success(f"Detected speech: {res.text}")
+                    else:
+                        st.warning(res.error_message or "Microphone recognition failed.")
+        else:
+            _render_browser_mic()
 
     _render_sign_sequence_output(st.session_state.voice_transcript)
 

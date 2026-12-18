@@ -120,7 +120,31 @@ def record_and_transcribe_microphone(
             text="",
             error_message=(
                 "System microphone capture is unavailable in this environment. "
-                "Use the Browser Microphone tab or enter text manually."
+                "Use the Browser Microphone instead."
+            ),
+        )
+
+    selected_device = None
+    try:
+        default_in = _sd.default.device[0] if _sd.default.device is not None else -1
+        if default_in is not None and int(default_in) >= 0:
+            selected_device = int(default_in)
+        else:
+            devices = _sd.query_devices()
+            for idx, dev in enumerate(devices):
+                if isinstance(dev, dict) and dev.get("max_input_channels", 0) > 0:
+                    selected_device = idx
+                    break
+    except Exception:
+        selected_device = None
+
+    if selected_device is None:
+        return TranscriptionResult(
+            success=False,
+            text="",
+            error_message=(
+                "No system microphone detected. Please use Browser Microphone above "
+                "or enable microphone access in your device settings."
             ),
         )
 
@@ -131,6 +155,7 @@ def record_and_transcribe_microphone(
             samplerate=sample_rate,
             channels=1,
             dtype="int16",
+            device=selected_device,
         )
         _sd.wait()
     except Exception as exc:
@@ -139,7 +164,7 @@ def record_and_transcribe_microphone(
             text="",
             error_message=(
                 f"Microphone capture failed ({exc}). "
-                "Ensure microphone permissions are enabled in Windows Settings."
+                "Use Browser Microphone or check microphone permissions."
             ),
         )
 
