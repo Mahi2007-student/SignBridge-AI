@@ -916,7 +916,7 @@ def page_sign_to_speech(predictor: SignPredictor, detector) -> None:
         confidence_threshold = st.slider("Confidence Level", min_value=0.20, max_value=0.95, value=0.40, step=0.05)
         min_hand_frames = st.slider("Hand Visibility", min_value=3, max_value=25, value=5, step=1)
         auto_speak = st.checkbox("Auto-speak output", value=True)
-        require_both_hands = st.checkbox("Require both hands in frame", value=True)
+        require_both_hands = st.checkbox("Require both hands in frame", value=False)
         mirror_input = st.checkbox("Mirror camera", value=False)
         show_crop_guide = st.checkbox("Show frame guide", value=True)
 
